@@ -23,6 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -193,8 +196,19 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
         Text(if (installed.isEmpty()) "Internet nélkül is tervezhetsz a letöltött menetrendekkel."
             else "${installed.size} menetrend · ${offlineBytesLabel(OfflineSchedules.totalBytes)}",
             style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (expiring.isNotEmpty()) Text("${expiring.size} menetrend hamarosan lejár vagy lejárt. Frissítsd, amikor van internet.",
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        if (expiring.isNotEmpty()) NoticeBar("${expiring.size} menetrend hamarosan lejár vagy lejárt. Frissítsd, amikor van internet.")
+    }
+}
+
+/** A light yellow caution bar: something wants attention soon, but nothing has failed. */
+@Composable private fun NoticeBar(text: String) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < .5f
+    val ink = if (dark) Color(0xFFF3E2A6) else Color(0xFF4D3B00)
+    Row(Modifier.fillMaxWidth().padding(top = AppLayout.LabelGap).clip(RoundedCornerShape(16.dp))
+        .background(if (dark) Color(0xFF3B3218) else Color(0xFFFFF3C4)).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(Icons.Outlined.WarningAmber, null, Modifier.size(20.dp), tint = ink)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = ink)
     }
 }
 
@@ -266,7 +280,7 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
         OfflineSchedules.downloadSizes(catalog) { sizes.putAll(it) }
     }
     val download = rememberOfflineDownloader(sizes)
-    val missing = catalog.filter { installedFeed(it.id) == null }
+    val missing = catalog.filter { installedFeed(it.id) == null && it.id !in OfflineSchedules.noService }
     val running = catalog.filter { OfflineSchedules.tasks[it.id].busy }
     val failed = missing.any { OfflineSchedules.tasks[it.id] is OfflineTask.Failed }
     val scheme = MaterialTheme.colorScheme
@@ -338,7 +352,8 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
                     Text(listOf(subtitle, validity, offlineBytesLabel(installed.bytes)).filter { it.isNotBlank() }.joinToString(" · "),
                         style = MaterialTheme.typography.bodyMedium, color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                else -> Text(listOfNotNull(subtitle.takeIf { it.isNotBlank() }, state.sizes[id]?.let(::offlineBytesLabel)).joinToString(" · "),
+                else -> Text(listOfNotNull(subtitle.takeIf { it.isNotBlank() },
+                    if (id in OfflineSchedules.noService) "A következő 30 napban nincs járata" else state.sizes[id]?.let(::offlineBytesLabel)).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -402,9 +417,12 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
 /** Every catalog feed in one tap: what it costs, its progress or Wi-Fi wait, or the downloaded set. */
 @Composable private fun AllSchedules(state: OfflineCatalogState) {
     val catalog = state.feeds
-    val missing = catalog.orEmpty().filter { installedFeed(it.id) == null }
+    // Seasonal lines without trips are neither missing nor failed.
+    val available = catalog.orEmpty().filter { it.id !in OfflineSchedules.noService }
+    val missing = available.filter { installedFeed(it.id) == null }
     val running = catalog.orEmpty().filter { OfflineSchedules.tasks[it.id].busy }
     val installed = OfflineSchedules.installed
+    val idle = catalog.orEmpty().count { it.id in OfflineSchedules.noService }
     val scheme = MaterialTheme.colorScheme
     SettingsGroup {
         Column(Modifier.fillMaxWidth().padding(AppLayout.PanelPadding), verticalArrangement = Arrangement.spacedBy(AppLayout.RelatedGap)) {
@@ -413,29 +431,31 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
                 catalog == null -> VehicleProgress(Modifier.fillMaxWidth())
                 running.isNotEmpty() -> AllProgress(catalog, state.download)
                 missing.isEmpty() && installed.isNotEmpty() -> {
-                    val (validity, warn) = offlineValidity(installed.minOf { it.lastServiceDay }, LocalDate.now(Budapest))
+                    // Expiry is announced once, by the yellow bar above; this row only states what is on the phone.
+                    val (validity, _) = offlineValidity(installed.minOf { it.lastServiceDay }, LocalDate.now(Budapest))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
-                        Icon(if (warn) Icons.Outlined.WarningAmber else Icons.Outlined.CheckCircle, null, Modifier.size(20.dp),
-                            tint = if (warn) scheme.error else scheme.primary)
+                        Icon(Icons.Outlined.CheckCircle, null, Modifier.size(20.dp), tint = scheme.primary)
                         Text("Letöltve · $validity · ${offlineBytesLabel(OfflineSchedules.totalBytes)}", Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyMedium, color = if (warn) scheme.error else scheme.onSurface)
+                            style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
                     }
+                    if (idle > 0) NoServiceNote(idle)
                     GlassButton(onClick = { state.download(catalog) }) {
                         Icon(Icons.Outlined.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(AppLayout.CompactGap)); Text("Frissítés")
                     }
                 }
                 else -> {
-                    val done = catalog.size - missing.size
+                    val done = available.size - missing.size
                     val bytes = downloadBytes(missing, state.sizes)
                     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.LabelGap)) {
-                        Text(if (done > 0) "$done/${catalog.size} menetrend letöltve."
-                            else "Vonatok, helyközi és városi buszok, villamosok, hajók: ${catalog.size} menetrend.",
+                        Text(if (done > 0) "$done/${available.size} menetrend letöltve."
+                            else "Vonatok, helyközi és városi buszok, villamosok, hajók: ${available.size} menetrend.",
                             style = MaterialTheme.typography.bodyMedium)
                         Text(bytes?.let { costLabel(it, wifi = true) } ?: "Méret számítása…",
                             style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                         val failed = missing.count { OfflineSchedules.tasks[it.id] is OfflineTask.Failed }
                         if (failed > 0) Text("$failed menetrendet nem sikerült letölteni, az okát lent, a sorában látod.",
                             style = MaterialTheme.typography.bodyMedium, color = scheme.error)
+                        if (idle > 0) NoServiceNote(idle)
                     }
                     PrimaryAction(if (done > 0) "A hiányzó ${missing.size} letöltése" else "Összes letöltése", Icons.Outlined.Download) {
                         state.download(missing)
@@ -445,6 +465,10 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
         }
     }
 }
+
+@Composable private fun NoServiceNote(count: Int) = Text(
+    "$count menetrendnek a következő 30 napban nincs járata" + (if (OfflineSchedules.autoRefresh) ", hetente újra megnézzük." else "."),
+    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 /** Overall progress of the running downloads, or the Wi-Fi wait with a way to start on mobile data now. */
 @Composable private fun AllProgress(catalog: List<OfflineFeed>, download: (List<OfflineFeed>) -> Unit, hint: String? = null) {
@@ -515,6 +539,7 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
                             Text(when {
                                 task is OfflineTask.Failed -> task.message
                                 OfflineSchedules.waitsForWifi(feed.id) -> "Wi-Fi-re vár"
+                                feed.id in OfflineSchedules.noService -> listOf(feed.operator, "A következő 30 napban nincs járata").filter { it.isNotBlank() }.joinToString(" · ")
                                 installed -> listOf(feed.operator, "Letöltve").filter { it.isNotBlank() }.joinToString(" · ")
                                 else -> listOfNotNull(feed.operator.takeIf { it.isNotBlank() }, state.sizes[feed.id]?.let(::offlineBytesLabel)).joinToString(" · ")
                             }, style = MaterialTheme.typography.bodyMedium,

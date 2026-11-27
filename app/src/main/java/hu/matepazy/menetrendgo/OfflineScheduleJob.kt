@@ -39,6 +39,8 @@ class OfflineScheduleJob : JobService() {
                     REFRESH -> {
                         val catalog = runCatching { OfflineSchedules.catalog().first }.getOrDefault(emptyList())
                         for (feed in OfflineSchedules.installedAsFeeds(catalog)) OfflineSchedules.process(feed, onlyIfChanged = true)
+                        // Seasonal lines without trips are tried again, in case their season has started.
+                        for (feed in catalog.filter { it.id in OfflineSchedules.noService }) OfflineSchedules.process(feed)
                         drainQueue()
                     }
                 }
@@ -88,7 +90,7 @@ class OfflineScheduleJob : JobService() {
 
         fun scheduleRefresh(context: Context) {
             val scheduler = context.getSystemService(JobScheduler::class.java)
-            if (!OfflineSchedules.autoRefresh || OfflineSchedules.installed.isEmpty()) { scheduler.cancel(REFRESH); return }
+            if (!OfflineSchedules.autoRefresh || (OfflineSchedules.installed.isEmpty() && OfflineSchedules.noService.isEmpty())) { scheduler.cancel(REFRESH); return }
             if (scheduler.getPendingJob(REFRESH) != null) return
             scheduler.schedule(JobInfo.Builder(REFRESH, ComponentName(context, OfflineScheduleJob::class.java))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED).setRequiresCharging(true)

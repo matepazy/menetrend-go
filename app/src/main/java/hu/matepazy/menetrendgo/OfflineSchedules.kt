@@ -56,6 +56,8 @@ object OfflineSchedules {
 
     var installed by mutableStateOf<List<InstalledOfflineFeed>>(emptyList()); private set
     val tasks = mutableStateMapOf<String, OfflineTask>()
+    /** Feeds that downloaded fine but run nothing in the next 30 days (seasonal lines); the weekly refresh checks them again. */
+    val noService = mutableStateListOf<String>()
     /** Queued feeds the rider agreed to download on mobile data; every other queued feed waits for Wi-Fi. */
     private val mobileAllowed = mutableStateListOf<String>()
     var autoRefresh by mutableStateOf(true); private set
@@ -73,6 +75,7 @@ object OfflineSchedules {
         installed = runCatching { JSONArray(indexFile.readText()).objects().map(InstalledOfflineFeed::parse) }.getOrDefault(emptyList())
             .filter { file(it.id).isFile }
         autoRefresh = prefs.getBoolean("auto_refresh", true)
+        noService += runCatching { JSONArray(prefs.getString("no_service", "[]")).let { a -> (0 until a.length()).map(a::getString) } }.getOrDefault(emptyList())
         queue().forEach { tasks[it.feed.id] = OfflineTask.Queued; if (it.mobile) mobileAllowed += it.feed.id }
     }
 
@@ -198,6 +201,12 @@ object OfflineSchedules {
         OfflineScheduleJob.scheduleRefresh(app)
     }
 
+    private fun markNoService(id: String, none: Boolean) {
+        if (none == id in noService) return
+        if (none) noService += id else noService -= id
+        prefs.edit().putString("no_service", JSONArray(noService.toList()).toString()).apply()
+    }
+
     private fun saveIndex() { indexFile.writeText(JSONArray(installed.map { it.json() }).toString()) }
 
     // ---- Download and compaction (runs inside OfflineScheduleJob) ----
@@ -228,7 +237,11 @@ object OfflineSchedules {
             installed = (installed.filterNot { it.id == feed.id } + entry)
             saveIndex(); network = null
             tasks.remove(feed.id)
+            markNoService(feed.id, false)
             OfflineScheduleJob.scheduleRefresh(app)
+        } catch (e: NoTripsAhead) {
+            tasks.remove(feed.id)
+            markNoService(feed.id, true)
         } catch (e: CancelledDownload) {
             tasks.remove(feed.id)
         } catch (e: kotlinx.coroutines.CancellationException) {

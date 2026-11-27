@@ -101,7 +101,7 @@ object GtfsCompactor {
                 tripRows += TripRow(this[id], routeAt, days, strings.optional(this[headsign]), strings.optional(this[short]))
             }
         }
-        check(tripRows.isNotEmpty()) { "A csomagban nincs járat a következő $days napra." }
+        if (tripRows.isEmpty()) throw NoTripsAhead(days)
 
         // Stops
         class StopRow(val id: String, val name: String, val lat: Int, val lon: Int, val platform: String, val parent: String)
@@ -309,3 +309,6 @@ object GtfsCompactor {
         override fun close() = input.close()
     }
 }
+
+/** The feed is valid but runs nothing in the window, like a seasonal boat line in winter: not a failure to show as an error. */
+class NoTripsAhead(days: Int) : IllegalStateException("A csomagban nincs járat a következő $days napra.")
