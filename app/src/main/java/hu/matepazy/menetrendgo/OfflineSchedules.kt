@@ -2,10 +2,14 @@ package hu.matepazy.menetrendgo
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -52,6 +56,8 @@ object OfflineSchedules {
 
     var installed by mutableStateOf<List<InstalledOfflineFeed>>(emptyList()); private set
     val tasks = mutableStateMapOf<String, OfflineTask>()
+    /** Queued feeds the rider agreed to download on mobile data; every other queued feed waits for Wi-Fi. */
+    private val mobileAllowed = mutableStateListOf<String>()
     var autoRefresh by mutableStateOf(true); private set
     val totalBytes get() = installed.sumOf { it.bytes }
 
@@ -67,7 +73,7 @@ object OfflineSchedules {
         installed = runCatching { JSONArray(indexFile.readText()).objects().map(InstalledOfflineFeed::parse) }.getOrDefault(emptyList())
             .filter { file(it.id).isFile }
         autoRefresh = prefs.getBoolean("auto_refresh", true)
-        queue().forEach { tasks[it.id] = OfflineTask.Queued }
+        queue().forEach { tasks[it.feed.id] = OfflineTask.Queued; if (it.mobile) mobileAllowed += it.feed.id }
     }
 
     fun chooseAutoRefresh(context: Context, enabled: Boolean) {
@@ -122,33 +128,61 @@ object OfflineSchedules {
         }.getOrNull()
     }
 
+    /** Download sizes of several feeds, a few requests at a time; feeds whose size is unknown are left out. */
+    suspend fun downloadSizes(feeds: List<OfflineFeed>, onBatch: (Map<String, Long>) -> Unit) = coroutineScope {
+        feeds.chunked(8).forEach { batch ->
+            onBatch(batch.map { feed -> async { downloadSize(feed)?.let { feed.id to it } } }.awaitAll().filterNotNull().toMap())
+        }
+    }
+
+    /** Rough on-device size after compaction: this phone's own ratio once it has compacted enough, else the
+     * measured average of the Hungarian feeds (73 MB of GTFS becomes about 5 MB). */
+    fun estimatedStorage(downloadBytes: Long): Long {
+        val known = installed.filter { it.sourceBytes > 0 }
+        val source = known.sumOf { it.sourceBytes }
+        val ratio = if (source > 5_000_000) known.sumOf { it.bytes }.toDouble() / source else 0.07
+        return (downloadBytes * ratio).toLong()
+    }
+
     // ---- Queue ----
-    private fun queue(): List<OfflineFeed> = runCatching {
+    private data class QueuedFeed(val feed: OfflineFeed, val mobile: Boolean)
+    private fun queue(): List<QueuedFeed> = runCatching {
         JSONArray(prefs.getString("queue", "[]")).objects().map {
-            OfflineFeed(it.getString("id"), it.getString("name"), OfflineFeedGroup.valueOf(it.getString("group")), it.getString("url"),
-                it.optString("originalUrl").ifBlank { null }, it.optString("license").ifBlank { null })
+            QueuedFeed(OfflineFeed(it.getString("id"), it.getString("name"), OfflineFeedGroup.valueOf(it.getString("group")), it.getString("url"),
+                it.optString("originalUrl").ifBlank { null }, it.optString("license").ifBlank { null }), it.optBoolean("mobile"))
         }
     }.getOrDefault(emptyList())
-    private fun saveQueue(feeds: List<OfflineFeed>) = prefs.edit().putString("queue", JSONArray(feeds.map {
-        JSONObject().put("id", it.id).put("name", it.name).put("group", it.group.name).put("url", it.url)
-            .put("originalUrl", it.originalUrl ?: "").put("license", it.license ?: "")
-    }).toString()).apply()
+    private fun saveQueue(entries: List<QueuedFeed>) {
+        prefs.edit().putString("queue", JSONArray(entries.map { (it, mobile) ->
+            JSONObject().put("id", it.id).put("name", it.name).put("group", it.group.name).put("url", it.url)
+                .put("originalUrl", it.originalUrl ?: "").put("license", it.license ?: "").put("mobile", mobile)
+        }).toString()).apply()
+        val allowed = entries.filter { it.mobile }.map { it.feed.id }
+        mobileAllowed.retainAll(allowed); allowed.forEach { if (it !in mobileAllowed) mobileAllowed += it }
+    }
 
-    @Synchronized fun enqueue(context: Context, feed: OfflineFeed) {
+    /** Queues [feed]. It downloads on Wi-Fi, or on any connection when [mobile] is true (the rider agreed to use mobile data). */
+    @Synchronized fun enqueue(context: Context, feed: OfflineFeed, mobile: Boolean = false) {
         if (OfflineStatus.forced) { tasks[feed.id] = OfflineTask.Failed("Offline módban nem lehet letölteni."); return }
         val current = queue()
-        if (current.none { it.id == feed.id }) saveQueue(current + feed)
-        tasks[feed.id] = OfflineTask.Queued
+        saveQueue(if (current.none { it.feed.id == feed.id }) current + QueuedFeed(feed, mobile)
+            else current.map { if (it.feed.id == feed.id) it.copy(mobile = it.mobile || mobile) else it })
+        if (tasks[feed.id] !is OfflineTask.Downloading && tasks[feed.id] !is OfflineTask.Processing) tasks[feed.id] = OfflineTask.Queued
         OfflineScheduleJob.startDownloads(context)
     }
+    /** A queued feed that will not start until the phone is on Wi-Fi. */
+    fun waitsForWifi(id: String) = tasks[id] == OfflineTask.Queued && id !in mobileAllowed && (OfflineStatus.metered || OfflineStatus.deviceOffline)
+    @Synchronized internal fun queueAllowsMobile() = queue().any { it.mobile }
+    @Synchronized internal fun hasQueued() = queue().isNotEmpty()
     @Synchronized fun cancel(id: String) {
-        saveQueue(queue().filterNot { it.id == id })
+        saveQueue(queue().filterNot { it.feed.id == id })
         if (tasks[id] !is OfflineTask.Downloading && tasks[id] !is OfflineTask.Processing) tasks.remove(id)
         cancelled += id
     }
     private val cancelled = java.util.Collections.synchronizedSet(mutableSetOf<String>())
-    @Synchronized internal fun nextQueued(): OfflineFeed? = queue().firstOrNull()
-    @Synchronized private fun dequeue(id: String) = saveQueue(queue().filterNot { it.id == id })
+    /** The next feed to download; on a [metered] connection only those allowed on mobile data. */
+    @Synchronized internal fun nextQueued(metered: Boolean): OfflineFeed? = queue().firstOrNull { !metered || it.mobile }?.feed
+    @Synchronized private fun dequeue(id: String) = saveQueue(queue().filterNot { it.feed.id == id })
     fun dismissFailure(id: String) { if (tasks[id] is OfflineTask.Failed) tasks.remove(id) }
 
     /** Installed feeds as catalog entries, for refreshing them. */
@@ -173,6 +207,7 @@ object OfflineSchedules {
         cancelled -= feed.id
         val previous = installed.firstOrNull { it.id == feed.id }
         val zip = File(app.cacheDir, "offline-download").apply { mkdirs() }.let { File(it, safeName(feed.id) + ".zip") }
+        var interrupted = false
         try {
             if (!onlyIfChanged) tasks[feed.id] = OfflineTask.Downloading(0, -1)
             val (sourceUpdated, sourceBytes) = download(feed, zip, if (onlyIfChanged) previous else null) ?: run {
@@ -197,6 +232,10 @@ object OfflineSchedules {
         } catch (e: CancelledDownload) {
             tasks.remove(feed.id)
         } catch (e: kotlinx.coroutines.CancellationException) {
+            // The job was stopped (Wi-Fi lost, for example): the feed stays queued for the next run.
+            interrupted = true
+            if (!onlyIfChanged && feed.id !in cancelled && queue().any { it.feed.id == feed.id }) tasks[feed.id] = OfflineTask.Queued
+            else tasks.remove(feed.id)
             throw e
         } catch (e: OutOfMemoryError) {
             tasks[feed.id] = OfflineTask.Failed("Ez a menetrend túl nagy ennek a készüléknek.")
@@ -206,7 +245,7 @@ object OfflineSchedules {
                 else e.message ?: "A feldolgozás nem sikerült.")
         } finally {
             zip.delete()
-            dequeue(feed.id)
+            if (!interrupted) dequeue(feed.id)
         }
     }
 

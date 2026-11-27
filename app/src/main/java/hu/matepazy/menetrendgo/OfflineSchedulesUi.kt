@@ -44,8 +44,9 @@ internal class OfflineCatalogState {
     var routesOpen by mutableStateOf(false)
     var townsOpen by mutableStateOf(false)
     var extrasOpen by mutableStateOf(false)
-    var confirmAll by mutableStateOf(false)
     val sizes = mutableStateMapOf<String, Long>()
+    /** Starts downloads, asking first on mobile data; set by [rememberOfflineCatalog]. */
+    var download: (List<OfflineFeed>) -> Unit = {}
     fun feed(id: String) = feeds?.firstOrNull { it.id == id }
 }
 
@@ -55,6 +56,8 @@ internal class OfflineCatalogState {
         if (!active) return@LaunchedEffect
         state.loading = true
         try { state.feeds = OfflineSchedules.catalog(forceRefresh = state.refresh > 0).first } finally { state.loading = false }
+        // Every size up front, so the page can state what downloading everything costs.
+        OfflineSchedules.downloadSizes(state.feeds.orEmpty().filter { it.id !in state.sizes }) { state.sizes.putAll(it) }
     }
     state.confirmDelete?.let { feed ->
         AlertDialog(onDismissRequest = { state.confirmDelete = null }, shape = RoundedCornerShape(32.dp),
@@ -71,17 +74,6 @@ internal class OfflineCatalogState {
             confirmButton = { TextButton(onClick = { starter.forEach { OfflineSchedules.delete(it.id) }; state.confirmDeleteStarter = false }) { Text("Törlés") } },
             dismissButton = { TextButton(onClick = { state.confirmDeleteStarter = false }) { Text("Mégse") } })
     }
-    if (state.confirmAll) {
-        val context = LocalContext.current
-        val missing = state.feeds.orEmpty().filter { installedFeed(it.id) == null && !OfflineSchedules.tasks[it.id].busy }
-        val size = missing.mapNotNull { state.sizes[it.id] }.takeIf { it.size == missing.size }?.sum()
-        AlertDialog(onDismissRequest = { state.confirmAll = false }, shape = RoundedCornerShape(32.dp),
-            title = { Text("Letöltöd az összes menetrendet?") },
-            text = { Text("${missing.size} menetrend kerül a készülékre" + (size?.let { ", összesen ${offlineBytesLabel(it)}" } ?: "") +
-                ". Ez sok adatforgalommal és tárhellyel jár, ezért Wi-Fi-n érdemes elindítani.") },
-            confirmButton = { TextButton(onClick = { missing.forEach { OfflineSchedules.enqueue(context, it) }; state.confirmAll = false }) { Text("Letöltés") } },
-            dismissButton = { TextButton(onClick = { state.confirmAll = false }) { Text("Mégse") } })
-    }
     if (state.forcedWarning) {
         val context = LocalContext.current
         ForcedOfflineWarning(onDismiss = { state.forcedWarning = false },
@@ -89,11 +81,55 @@ internal class OfflineCatalogState {
     }
     if (state.routesOpen) OfflineRoutesSheet(onDismiss = { state.routesOpen = false })
     if (state.townsOpen) OfflineTownPicker(state, onDismiss = { state.townsOpen = false })
+    // Last, so its dialog opens above the town picker.
+    state.download = rememberOfflineDownloader(state.sizes)
     return state
 }
 
 internal fun offlineSummary(): String = OfflineSchedules.installed.let { list ->
     if (list.isEmpty()) "Nincs letöltött menetrend" else "${list.size} menetrend · ${offlineBytesLabel(OfflineSchedules.totalBytes)}"
+}
+
+/** Sum of the download sizes, or null while any of them is unknown. */
+private fun downloadBytes(feeds: List<OfflineFeed>, sizes: Map<String, Long>) =
+    feeds.mapNotNull { sizes[it.id] }.takeIf { it.size == feeds.size && it.isNotEmpty() }?.sum()
+
+/** "73 MB letöltés · tömörítve kb. 5,1 MB": what the network and the phone each pay. */
+private fun costLabel(bytes: Long, wifi: Boolean = false) =
+    "${offlineBytesLabel(bytes)} letöltés${if (wifi) " Wi-Fi-n" else ""} · tömörítve kb. ${offlineBytesLabel(OfflineSchedules.estimatedStorage(bytes))}"
+
+/**
+ * Downloads wait for Wi-Fi. On mobile data the returned function first asks whether to start now or wait,
+ * stating the download and the on-device size; without any connection the feeds simply queue for Wi-Fi.
+ */
+@Composable internal fun rememberOfflineDownloader(sizes: Map<String, Long>): (List<OfflineFeed>) -> Unit {
+    val context = LocalContext.current
+    var asking by remember { mutableStateOf<List<OfflineFeed>?>(null) }
+    asking?.let { feeds ->
+        val bytes = downloadBytes(feeds, sizes)
+        val done = { mobile: Boolean -> feeds.forEach { OfflineSchedules.enqueue(context, it, mobile) }; asking = null }
+        AlertDialog(onDismissRequest = { asking = null }, shape = RoundedCornerShape(32.dp),
+            title = { Text("Mobilinterneten vagy") },
+            text = { Text((bytes?.let { "A letöltés ${offlineBytesLabel(it)} adatforgalommal jár, a telefonon tömörítve kb. " +
+                "${offlineBytesLabel(OfflineSchedules.estimatedStorage(it))} helyet foglal." } ?: "A letöltés mobilinternetes adatforgalommal jár.") +
+                " Megvárhatod a Wi-Fi-t, akkor magától elindul, vagy letöltheted most.") },
+            // Three long Hungarian labels: stacked, the recommended wait first.
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(onClick = { done(false) }) { Text("Megvárom a Wi-Fi-t") }
+                    TextButton(onClick = { done(true) }) { Text("Letöltés most") }
+                    TextButton(onClick = { asking = null }) { Text("Mégse") }
+                }
+            })
+    }
+    return remember(context) {
+        { feeds ->
+            if (feeds.isNotEmpty()) {
+                if (OfflineStatus.metered && !OfflineStatus.deviceOffline && !OfflineStatus.forced) asking = feeds
+                else feeds.forEach { OfflineSchedules.enqueue(context, it) }
+            }
+        }
+    }
 }
 
 private val OfflineTask?.busy get() = this == OfflineTask.Queued || this is OfflineTask.Downloading || this is OfflineTask.Processing
@@ -102,13 +138,13 @@ private fun isExtra(feed: OfflineFeed) = feed.id !in OfflineFeedCatalog.STARTER 
 
 internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, context: Context, openSources: () -> Unit) {
     item { OfflineIntro() }
+    item { AllSchedules(state) }
     item { SectionHeading("Országos alapcsomag") }
     item { StarterPack(state, context) }
     item { SectionHeading("Városok") }
     item { Towns(state, context) }
     item { SectionHeading("Továbbiak") }
     item { Extras(state, context) }
-    item { DownloadAll(state) }
     item {
         SettingsGroup {
             Row(
@@ -169,16 +205,8 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
 
 @Composable private fun Divider() = HorizontalDivider(Modifier.padding(horizontal = AppLayout.PanelPadding), color = MaterialTheme.colorScheme.outlineVariant)
 
-/** Download size of a catalog feed, fetched once per page visit. */
-@Composable private fun rememberSize(state: OfflineCatalogState, feed: OfflineFeed?) {
-    LaunchedEffect(feed?.id) {
-        if (feed != null && feed.id !in state.sizes) OfflineSchedules.downloadSize(feed)?.let { state.sizes[feed.id] = it }
-    }
-}
-
 @Composable private fun StarterPack(state: OfflineCatalogState, context: Context) {
     val members = OfflineFeedCatalog.STARTER.mapNotNull { state.feed(it) }
-    members.forEach { rememberSize(state, it) }
     val missing = members.filter { installedFeed(it.id) == null }
     val tasks = OfflineFeedCatalog.STARTER.mapNotNull { id -> OfflineSchedules.tasks[id]?.let { id to it } }
     val busy = tasks.firstOrNull { it.second.busy }
@@ -191,12 +219,12 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
                 members.isEmpty() -> VehicleProgress(Modifier.fillMaxWidth())
                 busy != null -> {
                     val done = OfflineFeedCatalog.STARTER.count { id -> installedFeed(id) != null && OfflineSchedules.tasks[id] == null }
-                    TaskStatus(busy.second, prefix = "${(done + 1).coerceAtMost(members.size)}/${members.size} · ${state.feed(busy.first)?.name.orEmpty()}")
+                    TaskStatus(busy.second, busy.first, prefix = "${(done + 1).coerceAtMost(members.size)}/${members.size} · ${state.feed(busy.first)?.name.orEmpty()}")
                     TextButton(onClick = { tasks.filter { it.second.busy }.forEach { OfflineSchedules.cancel(it.first) } }) { Text("Megszakítás") }
                 }
                 failed != null && missing.isNotEmpty() -> {
                     Text((failed.second as OfflineTask.Failed).message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                    PrimaryAction("Újrapróbálás", Icons.Outlined.Refresh) { missing.forEach { OfflineSchedules.enqueue(context, it) } }
+                    PrimaryAction("Újrapróbálás", Icons.Outlined.Refresh) { state.download(missing) }
                 }
                 missing.isEmpty() -> {
                     val last = installed.minOf { it.lastServiceDay }
@@ -208,7 +236,7 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
                             style = MaterialTheme.typography.bodyMedium, color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
-                        GlassButton(onClick = { members.forEach { OfflineSchedules.enqueue(context, it) } }) {
+                        GlassButton(onClick = { state.download(members) }) {
                             Icon(Icons.Outlined.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(AppLayout.CompactGap)); Text("Frissítés")
                         }
                         TextButton(onClick = { state.confirmDeleteStarter = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Törlés") }
@@ -219,7 +247,7 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
                         style = MaterialTheme.typography.bodyMedium)
                     val size = missing.mapNotNull { state.sizes[it.id] }.takeIf { it.size == missing.size }?.sum()
                     val label = (if (installed.isEmpty()) "Letöltés" else "A hiányzó rész letöltése") + (size?.let { " · ${offlineBytesLabel(it)}" } ?: "")
-                    PrimaryAction(label, Icons.Outlined.Download) { missing.forEach { OfflineSchedules.enqueue(context, it) } }
+                    PrimaryAction(label, Icons.Outlined.Download) { state.download(missing) }
                 }
             }
         }
@@ -227,45 +255,40 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
 }
 
 /**
- * The onboarding's one-tap Országos alapcsomag download. The job keeps running in the background,
- * so the rider can carry on with the tour while it works; Settings › Offline menetrendek holds the rest.
+ * The onboarding's one-tap download of every timetable. It waits for Wi-Fi (asking first on mobile data) and keeps
+ * running in the background, so the rider can carry on with the tour; Settings › Offline menetrendek holds the rest.
  */
-@Composable internal fun OnboardingStarterDownload(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    var members by remember { mutableStateOf<List<OfflineFeed>>(emptyList()) }
+@Composable internal fun OnboardingAllDownload(modifier: Modifier = Modifier) {
+    var catalog by remember { mutableStateOf<List<OfflineFeed>>(emptyList()) }
     val sizes = remember { mutableStateMapOf<String, Long>() }
     LaunchedEffect(Unit) {
-        members = OfflineSchedules.catalog().first.filter { it.id in OfflineFeedCatalog.STARTER }
-        members.forEach { feed -> OfflineSchedules.downloadSize(feed)?.let { sizes[feed.id] = it } }
+        catalog = OfflineSchedules.catalog().first
+        OfflineSchedules.downloadSizes(catalog) { sizes.putAll(it) }
     }
-    val missing = members.filter { installedFeed(it.id) == null }
-    val tasks = OfflineFeedCatalog.STARTER.mapNotNull { id -> OfflineSchedules.tasks[id]?.let { id to it } }
-    val busy = tasks.firstOrNull { it.second.busy }
-    val failed = tasks.firstOrNull { it.second is OfflineTask.Failed }
+    val download = rememberOfflineDownloader(sizes)
+    val missing = catalog.filter { installedFeed(it.id) == null }
+    val running = catalog.filter { OfflineSchedules.tasks[it.id].busy }
+    val failed = missing.any { OfflineSchedules.tasks[it.id] is OfflineTask.Failed }
     val scheme = MaterialTheme.colorScheme
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
         when {
-            busy != null -> {
-                val done = OfflineFeedCatalog.STARTER.count { id -> installedFeed(id) != null && OfflineSchedules.tasks[id] == null }
-                TaskStatus(busy.second, prefix = "Országos alapcsomag · ${(done + 1).coerceAtMost(members.size.coerceAtLeast(1))}/${members.size.coerceAtLeast(1)}")
-                Text("A háttérben folytatódik, nyugodtan továbbmehetsz.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-            }
-            members.isNotEmpty() && missing.isEmpty() -> Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
+            running.isNotEmpty() -> AllProgress(catalog, download, hint = "A háttérben folytatódik, nyugodtan továbbmehetsz.")
+            catalog.isNotEmpty() && missing.isEmpty() -> Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
                 Icon(Icons.Outlined.CheckCircle, null, Modifier.size(22.dp), tint = scheme.primary)
-                Text("Az országos alapcsomag letöltve", style = MaterialTheme.typography.titleMedium)
+                Text("Minden menetrend letöltve", style = MaterialTheme.typography.titleMedium)
             }
             else -> {
-                if (failed != null) Text((failed.second as OfflineTask.Failed).message, style = MaterialTheme.typography.bodyMedium, color = scheme.error)
-                val size = missing.mapNotNull { sizes[it.id] }.takeIf { it.size == missing.size && it.isNotEmpty() }?.sum()
-                GlassButton(onClick = { missing.forEach { OfflineSchedules.enqueue(context, it) } }, Modifier.fillMaxWidth().heightIn(min = 64.dp),
+                if (failed) Text("Néhány menetrendet nem sikerült letölteni.", style = MaterialTheme.typography.bodyMedium, color = scheme.error)
+                val bytes = downloadBytes(missing, sizes)
+                GlassButton(onClick = { download(missing) }, Modifier.fillMaxWidth().heightIn(min = 64.dp),
                     enabled = missing.isNotEmpty(), shape = RoundedCornerShape(24.dp),
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)) {
-                    Icon(if (failed != null) Icons.Outlined.Refresh else Icons.Outlined.Download, null, Modifier.size(24.dp))
+                    Icon(if (failed) Icons.Outlined.Refresh else Icons.Outlined.Download, null, Modifier.size(24.dp))
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(if (failed != null) "Újrapróbálás" else "Országos alapcsomag letöltése", style = MaterialTheme.typography.titleMedium)
-                        Text("Vonatok és helyközi buszok" + (size?.let { " · ${offlineBytesLabel(it)}" } ?: ""),
+                        Text(if (failed) "Újrapróbálás" else "Összes menetrend letöltése", style = MaterialTheme.typography.titleMedium)
+                        Text(bytes?.let { costLabel(it, wifi = true) } ?: "Vonatok, buszok, villamosok és hajók",
                             style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                     }
                 }
@@ -280,10 +303,10 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
     }
 }
 
-@Composable private fun TaskStatus(task: OfflineTask, prefix: String? = null) {
+@Composable private fun TaskStatus(task: OfflineTask, id: String, prefix: String? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
         val text = when (task) {
-            OfflineTask.Queued -> "Várakozik"
+            OfflineTask.Queued -> if (OfflineSchedules.waitsForWifi(id)) "Wi-Fi-re vár" else "Várakozik"
             is OfflineTask.Downloading -> if (task.total > 0) "Letöltés · ${offlineBytesLabel(task.read)} / ${offlineBytesLabel(task.total)}" else "Letöltés · ${offlineBytesLabel(task.read)}"
             is OfflineTask.Processing -> "Tömörítés a telefonon · ${(task.fraction * 100).toInt()}%"
             is OfflineTask.Failed -> task.message
@@ -309,7 +332,7 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.LabelGap)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             when {
-                task != null -> TaskStatus(task)
+                task != null -> TaskStatus(task, id)
                 installed != null -> {
                     val (validity, warn) = offlineValidity(installed.lastServiceDay, today)
                     Text(listOf(subtitle, validity, offlineBytesLabel(installed.bytes)).filter { it.isNotBlank() }.joinToString(" · "),
@@ -321,11 +344,11 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
         }
         when {
             task.busy -> IconButton(onClick = { OfflineSchedules.cancel(id) }) { Icon(Icons.Outlined.Close, "$title letöltésének megszakítása") }
-            task is OfflineTask.Failed -> IconButton(onClick = { state.feed(id)?.let { OfflineSchedules.enqueue(context, it) } }) {
+            task is OfflineTask.Failed -> IconButton(onClick = { state.feed(id)?.let { state.download(listOf(it)) } }) {
                 Icon(Icons.Outlined.Refresh, "$title letöltésének újrapróbálása")
             }
             installed != null -> IconButton(onClick = { state.confirmDelete = installed }) { Icon(Icons.Outlined.DeleteOutline, "$title törlése") }
-            else -> IconButton(onClick = { state.feed(id)?.let { OfflineSchedules.enqueue(context, it) } }) { Icon(Icons.Outlined.Download, "$title letöltése") }
+            else -> IconButton(onClick = { state.feed(id)?.let { state.download(listOf(it)) } }) { Icon(Icons.Outlined.Download, "$title letöltése") }
         }
     }
 }
@@ -368,7 +391,6 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
             exit = shrinkVertically(tween(AppMotion.Dismiss)) + fadeOut(tween(AppMotion.Dismiss))) {
             Column {
                 extras.forEach { feed ->
-                    rememberSize(state, feed)
                     Divider()
                     FeedRow(feed.name, "", feed.id, state, context)
                 }
@@ -377,26 +399,80 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
     }
 }
 
-/** Every catalog feed in one go, after a confirmation; while any download runs it shows the overall progress instead. */
-@Composable private fun DownloadAll(state: OfflineCatalogState) {
-    val catalog = state.feeds ?: return
-    val missing = catalog.filter { installedFeed(it.id) == null }
-    val running = catalog.filter { OfflineSchedules.tasks[it.id].busy }
-    if (missing.isEmpty() && running.isEmpty()) return
+/** Every catalog feed in one tap: what it costs, its progress or Wi-Fi wait, or the downloaded set. */
+@Composable private fun AllSchedules(state: OfflineCatalogState) {
+    val catalog = state.feeds
+    val missing = catalog.orEmpty().filter { installedFeed(it.id) == null }
+    val running = catalog.orEmpty().filter { OfflineSchedules.tasks[it.id].busy }
+    val installed = OfflineSchedules.installed
+    val scheme = MaterialTheme.colorScheme
     SettingsGroup {
         Column(Modifier.fillMaxWidth().padding(AppLayout.PanelPadding), verticalArrangement = Arrangement.spacedBy(AppLayout.RelatedGap)) {
-            Column(verticalArrangement = Arrangement.spacedBy(AppLayout.LabelGap)) {
-                Text("Az összes menetrend", style = MaterialTheme.typography.titleMedium)
-                Text("${catalog.size - missing.size}/${catalog.size} letöltve" + (if (running.isNotEmpty()) " · ${running.size} folyamatban" else ""),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (running.size > 1) TextButton(onClick = { running.forEach { OfflineSchedules.cancel(it.id) } }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Az összes megszakítása")
-            }
-            else if (missing.any { !OfflineSchedules.tasks[it.id].busy })
-                GlassButton(onClick = { state.confirmAll = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Icon(Icons.Outlined.Download, null, Modifier.size(18.dp)); Spacer(Modifier.width(AppLayout.CompactGap)); Text("Minden letöltése")
+            Text("Minden menetrend", style = MaterialTheme.typography.titleMedium)
+            when {
+                catalog == null -> VehicleProgress(Modifier.fillMaxWidth())
+                running.isNotEmpty() -> AllProgress(catalog, state.download)
+                missing.isEmpty() && installed.isNotEmpty() -> {
+                    val (validity, warn) = offlineValidity(installed.minOf { it.lastServiceDay }, LocalDate.now(Budapest))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
+                        Icon(if (warn) Icons.Outlined.WarningAmber else Icons.Outlined.CheckCircle, null, Modifier.size(20.dp),
+                            tint = if (warn) scheme.error else scheme.primary)
+                        Text("Letöltve · $validity · ${offlineBytesLabel(OfflineSchedules.totalBytes)}", Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium, color = if (warn) scheme.error else scheme.onSurface)
+                    }
+                    GlassButton(onClick = { state.download(catalog) }) {
+                        Icon(Icons.Outlined.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(AppLayout.CompactGap)); Text("Frissítés")
+                    }
                 }
+                else -> {
+                    val done = catalog.size - missing.size
+                    val bytes = downloadBytes(missing, state.sizes)
+                    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.LabelGap)) {
+                        Text(if (done > 0) "$done/${catalog.size} menetrend letöltve."
+                            else "Vonatok, helyközi és városi buszok, villamosok, hajók: ${catalog.size} menetrend.",
+                            style = MaterialTheme.typography.bodyMedium)
+                        Text(bytes?.let { costLabel(it, wifi = true) } ?: "Méret számítása…",
+                            style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                        val failed = missing.count { OfflineSchedules.tasks[it.id] is OfflineTask.Failed }
+                        if (failed > 0) Text("$failed menetrendet nem sikerült letölteni, az okát lent, a sorában látod.",
+                            style = MaterialTheme.typography.bodyMedium, color = scheme.error)
+                    }
+                    PrimaryAction(if (done > 0) "A hiányzó ${missing.size} letöltése" else "Összes letöltése", Icons.Outlined.Download) {
+                        state.download(missing)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Overall progress of the running downloads, or the Wi-Fi wait with a way to start on mobile data now. */
+@Composable private fun AllProgress(catalog: List<OfflineFeed>, download: (List<OfflineFeed>) -> Unit, hint: String? = null) {
+    val running = catalog.filter { OfflineSchedules.tasks[it.id].busy }
+    if (running.isEmpty()) return
+    val waiting = running.filter { OfflineSchedules.waitsForWifi(it.id) }
+    val active = running.firstOrNull { OfflineSchedules.tasks[it.id] !is OfflineTask.Queued }
+    val done = catalog.count { installedFeed(it.id) != null && OfflineSchedules.tasks[it.id] == null }
+    val scheme = MaterialTheme.colorScheme
+    when {
+        active != null -> TaskStatus(OfflineSchedules.tasks[active.id] ?: OfflineTask.Queued, active.id, prefix = "$done/${catalog.size} kész · ${active.name}")
+        waiting.isNotEmpty() -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
+            Icon(Icons.Outlined.Wifi, null, Modifier.size(20.dp), tint = scheme.primary)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.LabelGap)) {
+                Text("Wi-Fi-re vár · ${waiting.size} menetrend", style = MaterialTheme.typography.bodyMedium)
+                Text("Wi-Fi-n magától elindul.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            }
+        }
+        else -> TaskStatus(OfflineTask.Queued, running.first().id, prefix = "$done/${catalog.size} kész")
+    }
+    if (hint != null && waiting.isEmpty()) Text(hint, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
+        if (active == null && waiting.isNotEmpty() && OfflineStatus.metered && !OfflineStatus.deviceOffline)
+            GlassButton(onClick = { download(waiting) }) {
+                Icon(Icons.Outlined.Download, null, Modifier.size(18.dp)); Spacer(Modifier.width(AppLayout.CompactGap)); Text("Letöltés most")
+            }
+        TextButton(onClick = { running.forEach { OfflineSchedules.cancel(it.id) } }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("Megszakítás")
         }
     }
 }
@@ -426,12 +502,11 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
                 if (towns.isEmpty()) item { VehicleProgress(Modifier.fillMaxWidth()) }
                 else if (shown.isEmpty()) item { Text("Ehhez a városhoz nincs offline menetrend a Transitousban.", Modifier.padding(vertical = AppLayout.ItemGap), style = MaterialTheme.typography.bodyLarge) }
                 items(shown, key = { it.id }) { feed ->
-                    rememberSize(state, feed)
                     val task = OfflineSchedules.tasks[feed.id]
                     val installed = installedFeed(feed.id) != null
                     val busy = task.busy
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                        .clickable(enabled = !installed && !busy, role = Role.Button, onClickLabel = "Letöltés") { OfflineSchedules.enqueue(context, feed) }
+                        .clickable(enabled = !installed && !busy, role = Role.Button, onClickLabel = "Letöltés") { state.download(listOf(feed)) }
                         .semantics { stateDescription = when { installed -> "Letöltve"; busy -> "Letöltés folyamatban"; else -> "Nincs letöltve" } }
                         .padding(horizontal = 12.dp, vertical = 12.dp).heightIn(min = 48.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -439,6 +514,7 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
                             Text(feed.town, style = MaterialTheme.typography.titleMedium)
                             Text(when {
                                 task is OfflineTask.Failed -> task.message
+                                OfflineSchedules.waitsForWifi(feed.id) -> "Wi-Fi-re vár"
                                 installed -> listOf(feed.operator, "Letöltve").filter { it.isNotBlank() }.joinToString(" · ")
                                 else -> listOfNotNull(feed.operator.takeIf { it.isNotBlank() }, state.sizes[feed.id]?.let(::offlineBytesLabel)).joinToString(" · ")
                             }, style = MaterialTheme.typography.bodyMedium,

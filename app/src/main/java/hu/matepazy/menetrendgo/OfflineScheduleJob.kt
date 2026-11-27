@@ -7,6 +7,7 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
+import android.net.ConnectivityManager
 import kotlinx.coroutines.*
 import java.util.concurrent.TimeUnit
 
@@ -20,7 +21,8 @@ class MenetrendGoApp : Application() {
     }
 }
 
-/** Runs queued offline timetable downloads, and the weekly refresh (unmetered network, charging) when enabled. */
+/** Runs queued offline timetable downloads (on Wi-Fi, or on any network for feeds the rider allowed on mobile data),
+ * and the weekly refresh (unmetered network, charging) when enabled. */
 class OfflineScheduleJob : JobService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val jobs = mutableMapOf<Int, Job>()
@@ -41,7 +43,11 @@ class OfflineScheduleJob : JobService() {
                     }
                 }
             } finally {
-                withContext(NonCancellable + Dispatchers.Main) { jobs.remove(params.jobId); jobFinished(params, false) }
+                withContext(NonCancellable + Dispatchers.Main) {
+                    jobs.remove(params.jobId); jobFinished(params, false)
+                    // Feeds left waiting for Wi-Fi get a job of their own.
+                    if (params.jobId == DOWNLOAD || params.jobId == REFRESH) startDownloads(this@OfflineScheduleJob)
+                }
             }
         }
         return true
@@ -50,12 +56,14 @@ class OfflineScheduleJob : JobService() {
     private suspend fun drainQueue() {
         while (true) {
             running = true
-            while (true) OfflineSchedules.process(OfflineSchedules.nextQueued() ?: break)
+            while (true) OfflineSchedules.process(OfflineSchedules.nextQueued(metered()) ?: break)
             running = false
             // A feed queued while the last one finished would otherwise wait for the next job.
-            if (OfflineSchedules.nextQueued() == null) return
+            if (OfflineSchedules.nextQueued(metered()) == null) return
         }
     }
+
+    private fun metered() = getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: true
 
     override fun onStopJob(params: JobParameters): Boolean {
         jobs.remove(params.jobId)?.cancel()
@@ -69,11 +77,13 @@ class OfflineScheduleJob : JobService() {
         private const val REFRESH = 7601
         @Volatile private var running = false
 
+        /** Schedules the download job: on any network when a queued feed may use mobile data, otherwise on Wi-Fi only. */
         fun startDownloads(context: Context) {
-            if (running) return
+            if (running || !OfflineSchedules.hasQueued()) return
             val scheduler = context.getSystemService(JobScheduler::class.java)
+            val network = if (OfflineSchedules.queueAllowsMobile()) JobInfo.NETWORK_TYPE_ANY else JobInfo.NETWORK_TYPE_UNMETERED
             scheduler.schedule(JobInfo.Builder(DOWNLOAD, ComponentName(context, OfflineScheduleJob::class.java))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build())
+                .setRequiredNetworkType(network).setPersisted(true).build())
         }
 
         fun scheduleRefresh(context: Context) {

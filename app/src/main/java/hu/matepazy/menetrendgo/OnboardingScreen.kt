@@ -103,7 +103,7 @@ private const val offlineStep = 4
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppLayout.LabelGap)) {
                             Text(stops[i].title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                             Text(stops[i].line, minLines = if (i == consentStep) 1 else 3, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (i == offlineStep) OnboardingStarterDownload(Modifier.padding(top = AppLayout.CompactGap))
+                            if (i == offlineStep) OnboardingAllDownload(Modifier.padding(top = AppLayout.CompactGap))
                             if (i == consentStep) Column(Modifier.padding(top = AppLayout.CompactGap), verticalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
                                 LegalConsentCard(LegalDoc.License, licenseOk, { licenseOk = it }) { reading = LegalDoc.License }
                                 LegalConsentCard(LegalDoc.Terms, termsOk, { termsOk = it }) { reading = LegalDoc.Terms }

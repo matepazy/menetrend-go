@@ -17,6 +17,8 @@ object OfflineStatus {
     var providerDown by mutableStateOf(false); private set
     /** The user's own Offline mód: the app makes no network request at all while it is on. */
     var forced by mutableStateOf(false); private set
+    /** The current connection is billed by usage (mobile data, a phone hotspot); offline timetables wait for Wi-Fi then. */
+    var metered by mutableStateOf(false); private set
     val active get() = forced || deviceOffline || providerDown
     @Volatile private var registered = false
 
@@ -25,9 +27,11 @@ object OfflineStatus {
         registered = true
         forced = context.getSharedPreferences("offline_schedules", Context.MODE_PRIVATE).getBoolean("forced_offline", false)
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return
-        deviceOffline = !online(manager.getNetworkCapabilities(manager.activeNetwork))
+        manager.getNetworkCapabilities(manager.activeNetwork).let { deviceOffline = !online(it); metered = metered(it) }
         manager.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
-            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = update(online(capabilities))
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                metered = metered(capabilities); update(online(capabilities))
+            }
             override fun onLost(network: Network) = update(false)
         })
     }
@@ -35,6 +39,9 @@ object OfflineStatus {
     private fun online(capabilities: NetworkCapabilities?) = capabilities != null &&
         capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
         capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+
+    private fun metered(capabilities: NetworkCapabilities?) =
+        capabilities != null && !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
 
     private fun update(online: Boolean) {
         // A returning connection gives the provider a fresh chance instead of keeping an old failure.
