@@ -30,6 +30,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
                 runCatching {app.assets.open("hungary-counties.txt").reader(Charsets.UTF_8).use {PassGeography(it)}}.getOrNull()
             }
         }
+        viewModelScope.launch { LightVehicles.refresh(app) }
     }
     private val stationSearch=StationSearch(app, transit::stations, transit::offlineStations)
     private val placeSearch=PlaceSearch()
@@ -397,6 +398,8 @@ class AppState(app: Application) : AndroidViewModel(app) {
     suspend fun refreshVehicles(forceRefresh: Boolean = false) {
         if (vehiclesLoading) return
         vehiclesLoading = true
+        // The fényjármű roster rides on map refreshes; it checks GitHub itself at most every six hours.
+        viewModelScope.launch { LightVehicles.refresh(getApplication()) }
         try {
             val snapshot=transit.vehicles(dataSourceMode, forceRefresh, mapRefreshSeconds)
             vehicles=snapshot.vehicles

@@ -71,7 +71,12 @@ import kotlinx.coroutines.withContext
         }
     }
     val term = query.trim()
-    val search = remember(vehicles) { VehicleSearch(vehicles) }
+    val lightCatalog = LightVehicles.catalog
+    // "fényjárművek", "Fény Szili" and the like find the decorated vehicles on enabled layers.
+    val search = remember(vehicles, lightCatalog) {
+        val now = java.time.Instant.now()
+        VehicleSearch(vehicles) { vehicle -> lightCatalog.match(vehicle, now)?.let(lightCatalog::searchLabels).orEmpty() }
+    }
     var matches by remember(term, vehicles) { mutableStateOf<List<Vehicle>>(emptyList()) }
     var matching by remember(term, vehicles) { mutableStateOf(term.isNotEmpty()) }
     LaunchedEffect(term, search) {
@@ -193,7 +198,9 @@ import kotlinx.coroutines.withContext
                                     modifier = Modifier.padding(horizontal = 12.dp)) { Text("Újrapróbálás") }
                             }
                             items(matches, key = { "vehicle:${it.id}" }) { vehicle ->
-                                SearchResult(vehicle.displayRoute, vehicle.modelAndRegistration,
+                                val light = remember(vehicle, lightCatalog) { lightCatalog.match(vehicle, java.time.Instant.now()) }
+                                SearchResult(vehicle.displayRoute,
+                                    listOfNotNull(light?.vehicle?.name, vehicle.modelAndRegistration.ifBlank { null }).joinToString(" · "),
                                     modifier = Modifier.animateItem(fadeInSpec = tween(AppMotion.Feedback),
                                         placementSpec = tween(AppMotion.Reveal, easing = AppMotion.Arrival), fadeOutSpec = tween(AppMotion.Dismiss)),
                                     icon = { StationSearchIcon(Station(vehicle.id, vehicle.name, vehicle.lat, vehicle.lon, modes = listOf(vehicle.mode)), decorative = true) },

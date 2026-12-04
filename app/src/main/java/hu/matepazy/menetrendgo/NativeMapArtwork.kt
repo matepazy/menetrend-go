@@ -22,6 +22,8 @@ internal class NativeMapArtwork(private val context:Context) {
             "BUS" to R.drawable.ic_mode_local_bus,"SUBURBAN_RAILWAY" to R.drawable.ic_mode_hev,
             "TRAMTRAIN" to R.drawable.ic_mode_tramtrain,"RAIL_REPLACEMENT_BUS" to R.drawable.ic_mode_replacement_bus,
             "TRAM" to R.drawable.ic_mode_tram,"TROLLEYBUS" to R.drawable.ic_mode_trolleybus)
+        const val LightPhases=6
+        private val lightColors=intArrayOf(0xfffff3c4.toInt(),0xffffb300.toInt(),0xffff7a1a.toInt())
     }
     private data class Glyph(val width:Float,val paths:List<Pair<Path,Int>>)
     private val glyphs=resources.mapValues {(_,resource)->
@@ -59,8 +61,13 @@ internal class NativeMapArtwork(private val context:Context) {
         return bitmap
     }
     fun vehicle(mode:String,heading:Double?):BitmapDescriptor = cached("v:$mode:${heading?.toInt()}") {vehicleBitmap(mode,heading)}
-    internal fun vehicleBitmap(mode:String,heading:Double?):Bitmap=canvas {c,p->
-        c.translate(24f,24f)
+    /** A fényjármű: the usual marker inside a string of bulbs. [phase] steps the twinkle through [LightPhases] frames;
+     * null draws every bulb lit, for Remove animations. */
+    fun lightVehicle(mode:String,heading:Double?,phase:Int?):BitmapDescriptor =
+        cached("l:$mode:${heading?.toInt()}:$phase") {vehicleBitmap(mode,heading,light=true,phase=phase)}
+    internal fun vehicleBitmap(mode:String,heading:Double?,light:Boolean=false,phase:Int?=null):Bitmap=canvas(if(light)56 else 48,if(light)56 else 48) {c,p->
+        c.translate(if(light)28f else 24f,if(light)28f else 24f)
+        if(light)lightRing(c,p,heading,phase)
         val color=modeColors[mode] ?: Color.BLACK
         val save=c.save()
         if(heading!=null)c.rotate(heading.toFloat())
@@ -80,6 +87,27 @@ internal class NativeMapArtwork(private val context:Context) {
         c.translate(-11.2f,-11.2f)
         c.scale(22.4f/glyph.width,22.4f/glyph.width)
         glyph.paths.forEach {(path,color)->p.color=color;c.drawPath(path,p)}
+        c.restore()
+    }
+    // Same geometry as map.html's lightRing: twelve bulbs on a 21dp wire, between the heading arrow's flanks.
+    private fun lightRing(c:Canvas,p:Paint,heading:Double?,phase:Int?) {
+        c.save()
+        c.rotate(heading?.toFloat() ?: 0f)
+        p.style=Paint.Style.STROKE;p.strokeWidth=.9f;p.color=0x803d2f1c.toInt();c.drawCircle(0f,0f,21f,p)
+        for(i in 0 until 12) {
+            val angle=Math.toRadians(15.0+30*i)
+            val x=(21*Math.sin(angle)).toFloat();val y=(-21*Math.cos(angle)).toFloat()
+            // Alternate bulbs run half a cycle apart, easing between full and 30% like the CSS keyframes.
+            val alpha=if(phase==null) 1f else {
+                val t=((phase.toFloat()/LightPhases)+(if(i%2==1) .5f else 0f))%1f
+                .65f+.35f*Math.cos(2*Math.PI*t).toFloat()
+            }
+            val color=lightColors[i%3]
+            p.style=Paint.Style.FILL;p.color=color;p.alpha=(.35f*alpha*255).toInt();c.drawCircle(x,y,4f,p)
+            p.alpha=(alpha*255).toInt();c.drawCircle(x,y,2.2f,p)
+            p.style=Paint.Style.STROKE;p.strokeWidth=.7f;p.color=0xff5a3800.toInt();p.alpha=(alpha*255).toInt();c.drawCircle(x,y,2.2f,p)
+        }
+        p.style=Paint.Style.FILL;p.alpha=255
         c.restore()
     }
     fun cluster(count:Int):BitmapDescriptor=cached("c:$count") {canvas {c,p->

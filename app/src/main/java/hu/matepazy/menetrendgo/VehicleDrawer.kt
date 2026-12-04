@@ -217,6 +217,9 @@ internal fun vehicleStopPlatform(platform: String, mode: String): String = when(
                     if(showUicCode) VehicleMetadataRow(Icons.Outlined.Badge,"Pályaszám",vehicle.uicCode)
                 }
             }
+            LightVehicles.catalog.match(vehicle,java.time.Instant.ofEpochMilli(now))?.let {
+                LightVehicleNote(it,Modifier.padding(top=AppLayout.RelatedGap),details=true)
+            }
             }
             // The toggle row's 48dp target already carries whitespace above its label.
             val leadsWithToggle=detail!=null && !empty && nextIndex>0

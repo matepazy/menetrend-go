@@ -100,6 +100,7 @@ import kotlinx.coroutines.delay
             if (!loading && error == null && departures.isEmpty()) item {
                 Text("A következő 24 órában nincs felszállásra alkalmas indulás ennél a megállónál.", style = MaterialTheme.typography.bodyLarge)
             }
+            val lightCatalog = LightVehicles.catalog
             items(departures.filter { it.time.estimate >= now - 30_000 }, key = { it.key }) { departure ->
                 GlassSurface(shape = RoundedCornerShape(32.dp),
                     modifier = Modifier.fillMaxWidth().clickable(
@@ -110,6 +111,7 @@ import kotlinx.coroutines.delay
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             ServiceHeading(departure.leg, departure.headsign)
                             if (departure.platform.isNotBlank()) Text("Vágány / kocsiállás: ${departure.platform}", style = MaterialTheme.typography.bodySmall)
+                            lightCatalog.match(departure)?.let { LightVehicleMark(it) }
                         }
                         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(if (departure.cancelled) "Kimarad" else departureCountdown(departure.time.estimate, now),

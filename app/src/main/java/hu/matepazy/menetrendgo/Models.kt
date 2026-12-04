@@ -89,7 +89,9 @@ data class Leg(val mode: String, val start: Long, val end: Long, val from: Stati
     val intermediate: List<Station>, val geometry: String,
     val routeColor: String = "", val category: String = "", val headsign: String = "", val routeLongName: String = "", val agencyName: String = "", val arrivalDelay: Int = 0,
     val services: List<MavService> = emptyList(), val routeLogo: RouteLogo? = null, val alerts: List<MavAlert> = emptyList(),
-    val routeShortName: String = "") {
+    val routeShortName: String = "",
+    // The provider's run number ("2617 személyvonat", "318/44"); a bus route name alone does not identify the run.
+    val tripShortName: String = "") {
     val walking get() = mode == "WALK"
     val departureTime get() = ServiceTime.fromEstimate(start, departureDelay, realTime && !walking)
     val arrivalTime get() = ServiceTime.fromEstimate(end, arrivalDelay, realTime && !walking)
@@ -106,7 +108,8 @@ data class Leg(val mode: String, val start: Long, val end: Long, val from: Stati
                 trip.optString("gtfsId"), o.optBoolean("realTime"), o.optInt("departureDelay"),
                 o.array("intermediateStops").map(station), o.optJSONObject("legGeometry")?.optString("points").orEmpty(),
                 route.optString("color"), trip.optString("trainCategoryName"), trip.optString("tripHeadsign"), route.optString("longName"), route.optJSONObject("agency")?.optString("name").orEmpty(),o.optInt("arrivalDelay"),MavService.parseAll(o),RouteLogo.parse(route),
-                MavAlert.parseAll(o, o.getLong("startTime"), o.getLong("endTime")))
+                MavAlert.parseAll(o, o.getLong("startTime"), o.getLong("endTime")),
+                tripShortName = trip.optString("tripShortName").takeUnless { it == "null" }.orEmpty())
         }
     }
 }

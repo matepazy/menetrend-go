@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MenetrendGO's own mark for fényjárművek: a swag of wire with three hanging bulbs. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M1.5,5 Q12,14 22.5,5" android:strokeColor="#FF000000" android:strokeWidth="1.5"
+        android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path android:fillColor="#FF000000" android:pathData="M4.2,7.5h1.6v1.9h-1.6z M11.2,9.5h1.6v1.9h-1.6z M18.2,7.5h1.6v1.9h-1.6z" />
+    <path android:fillColor="#FF000000" android:pathData="M3.9,9.4L6.1,9.4C7.4,10.6 7.2,13.0 5.0,14.8C2.8,13.0 2.6,10.6 3.9,9.4Z M10.9,11.4L13.1,11.4C14.4,12.6 14.2,15.0 12.0,16.8C9.8,15.0 9.6,12.6 10.9,11.4Z M17.9,9.4L20.1,9.4C21.4,10.6 21.2,13.0 19.0,14.8C16.8,13.0 16.6,10.6 17.9,9.4Z" />
+</vector>

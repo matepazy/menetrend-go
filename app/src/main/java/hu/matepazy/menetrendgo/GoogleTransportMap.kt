@@ -180,6 +180,23 @@ private class GoogleMapSurface(
     private var focusReturnBottom=0
     private var focusActive=false
     private var destroyed=false
+    // Fényjárművek twinkle by stepping their marker artwork; only these few markers are redrawn.
+    private val lightMarkers=mutableMapOf<String,Pair<String,Double?>>()
+    private val twinkle=android.os.Handler(android.os.Looper.getMainLooper())
+    private var lightPhase=0
+    private val twinkleStep=object:Runnable {
+        override fun run() {
+            if(destroyed || lightMarkers.isEmpty() || !twinkles()) return
+            lightPhase=(lightPhase+1)%NativeMapArtwork.LightPhases
+            lightMarkers.forEach {(id,style)->vehicleMarkers[id]?.setIcon(artwork.lightVehicle(style.first,style.second,lightPhase))}
+            twinkle.postDelayed(this,1800L/NativeMapArtwork.LightPhases)
+        }
+    }
+    private fun twinkles()=motionEnabled && ValueAnimator.areAnimatorsEnabled()
+    private fun startTwinkle() {
+        twinkle.removeCallbacks(twinkleStep)
+        if(lightMarkers.isNotEmpty() && twinkles() && !destroyed) twinkle.postDelayed(twinkleStep,1800L/NativeMapArtwork.LightPhases)
+    }
 
     init {
         map.uiSettings.apply {isZoomControlsEnabled=false;isMapToolbarEnabled=false;isMyLocationButtonEnabled=false;isCompassEnabled=false;isRotateGesturesEnabled=false;isTiltGesturesEnabled=false}
@@ -234,7 +251,7 @@ private class GoogleMapSurface(
             "setLiveBottomInset"->{liveBottom=((args[0] as Number).toFloat()*density).toInt();followSheet()}
             "setTopInset"->{top=((args[0] as Number).toFloat()*density).toInt();padding()}
             "setRouteMode"->routeMode=args[0] as Boolean
-            "setVehicleMotionEnabled"->{motionEnabled=args[0] as Boolean;if(!motionEnabled)finishMotion()}
+            "setVehicleMotionEnabled"->{motionEnabled=args[0] as Boolean;if(!motionEnabled)finishMotion();drawVehicles(false)}
             "setStopsEnabled"->{stopsEnabled=args[0] as Boolean;drawStops();reportViewport()}
             "updateStops"->{stops=args[0] as JSONArray;drawStops()}
             "updateVehicles"->{requestedPaths.clear();vehicles=args[0] as JSONArray;drawVehicles(true)}
@@ -381,7 +398,7 @@ private class GoogleMapSurface(
         }
         val cells=visible.groupBy {v->
             val point=map.projection.toScreenLocation(v.point())
-            if(routeMode) v.getString("id") else "${floor(point.x/(64*density))},${floor(point.y/(64*density))}"
+            if(routeMode || v.has("light")) "v:"+v.getString("id") else "${floor(point.x/(64*density))},${floor(point.y/(64*density))}"
         }
         val keep=mutableSetOf<String>()
         val paths=mutableListOf<String>()
@@ -392,10 +409,18 @@ private class GoogleMapSurface(
             keep.add(id)
             val point=if(cluster)LatLng(items.map {it.getDouble("lat")}.average(),items.map {it.getDouble("lon")}.average()) else v.point()
             val heading=v.optDouble("heading").takeIf {it.isFinite() && it in 0.0..360.0}
-            val icon=if(cluster) artwork.cluster(items.size) else artwork.vehicle(v.optString("mode"),heading)
+            val light=!cluster && v.has("light")
+            if(light)lightMarkers[id]=v.optString("mode") to heading else lightMarkers.remove(id)
+            val icon=when {
+                cluster -> artwork.cluster(items.size)
+                light -> artwork.lightVehicle(v.optString("mode"),heading,if(twinkles()) lightPhase else null)
+                else -> artwork.vehicle(v.optString("mode"),heading)
+            }
             // Supply artwork at creation so the renderer never sees the default red pin.
             val marker=vehicleMarkers[id]?.also {it.setIcon(icon)} ?: map.addMarker(MarkerOptions().position(point).icon(icon).anchor(.5f,.5f).zIndex(2f))?.also {vehicleMarkers[id]=it} ?: return@forEach
-            marker.title=if(cluster) "${items.size} jármű · nagyítás" else "${v.optString("type")} ${v.optString("name")} ${v.optString("headsign")}"
+            marker.zIndex=if(light) 3f else 2f
+            marker.title=if(cluster) "${items.size} jármű · nagyítás" else "${v.optString("type")} ${v.optString("name")} ${v.optString("headsign")}"+
+                (if(light) ", fényjármű: ${v.optString("light")}" else "")
             marker.tag=if(cluster) "cluster" to items.map {it.point()} else "vehicle" to id
             if(!cluster && !pathCache.containsKey(id) && id !in requestedPaths && paths.size<24)paths.add(id)
             if(animate) {
@@ -419,7 +444,8 @@ private class GoogleMapSurface(
                 } else marker.position=point
             } else if(id !in animations)marker.position=point
         }
-        (vehicleMarkers.keys-keep).forEach {id->animations.remove(id)?.cancel();targets.remove(id);vehicleMarkers.remove(id)?.remove()}
+        (vehicleMarkers.keys-keep).forEach {id->animations.remove(id)?.cancel();targets.remove(id);lightMarkers.remove(id);vehicleMarkers.remove(id)?.remove()}
+        startTwinkle()
         if(paths.isNotEmpty()) {
             requestedPaths.addAll(paths)
             while(requestedPaths.size>512)requestedPaths.remove(requestedPaths.first())
@@ -493,6 +519,7 @@ private class GoogleMapSurface(
         }
     }
     fun finishMotion() {
+        twinkle.removeCallbacks(twinkleStep)
         val finalPositions=targets.toMap()
         animations.values.toList().forEach {it.cancel()};animations.clear()
         finalPositions.forEach {(id,point)->vehicleMarkers[id]?.position=point};targets.clear()

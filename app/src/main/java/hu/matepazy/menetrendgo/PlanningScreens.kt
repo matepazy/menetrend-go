@@ -1270,6 +1270,7 @@ internal fun sameJourneyStop(first: Station, second: Station): Boolean =
     val savedJourney=vm.savedJourney(journey)
     var editSaved by rememberSaveable(journey.key) { mutableStateOf(false) }
     val journeyVehicles=routeVehicles(journey,vm.vehicles,System.currentTimeMillis()).associateBy {it.id}
+    val lightCatalog=LightVehicles.catalog
     JourneyRefreshLayout(refreshKey=journey, onRefresh={
         refreshJourney()
         check(legTimes.values.none {it.arrival.failed || it.departure.failed})
@@ -1337,6 +1338,7 @@ internal fun sameJourneyStop(first: Station, second: Station): Boolean =
                                 JourneyServiceHeading(leg,leg.headsign,
                                     Modifier.fillMaxWidth().padding(bottom=if(leg.headsign.isNotBlank()) AppLayout.RelatedGap else 0.dp))
                                 val mapVehicle=journeyVehicles[leg.tripId]
+                                lightCatalog.match(leg,mapVehicle)?.let {LightVehicleNote(it,Modifier.padding(top=AppLayout.LabelGap))}
                                 val tripVehicle=legTimes[index]?.vehicle
                                 val vehicle=tripVehicle?.takeIf {it.model.isNotBlank()}
                                     ?: mapVehicle?.takeIf {it.modelAndRegistration.isNotBlank()}?.let {JourneyVehicleDetails(it.model,it.registration)}

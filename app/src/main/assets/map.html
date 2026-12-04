@@ -7,6 +7,10 @@ html,body,#map{height:100%;margin:0;background:#e5edf3;font-family:Roboto,Arial,
 .stop-group-label{pointer-events:none!important;background:none;border:0;text-align:center;color:var(--app-ink,#112d43);font:600 12px/14px Roboto,Arial,sans-serif;text-shadow:0 1px 2px var(--app-surface,#f8fbff),1px 0 2px var(--app-surface,#f8fbff),-1px 0 2px var(--app-surface,#f8fbff),0 -1px 2px var(--app-surface,#f8fbff)}
 .vehicle.compact{position:relative;width:48px;height:48px;background:transparent!important;border:0;padding:0;box-shadow:none}
 .vehicle .marker-artwork{width:48px;height:48px;overflow:visible;filter:drop-shadow(0 2px 4px #1234);pointer-events:none}
+/* Fényjárművek: a string of warm bulbs around the marker, twinkling in two alternating phases. */
+.light-bulb{animation:light-twinkle 1.8s ease-in-out infinite}.light-bulb.late{animation-delay:-.9s}
+@keyframes light-twinkle{0%,100%{opacity:1}50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.light-bulb{animation:none}}.still .light-bulb{animation:none}
 .leaflet-top{top:var(--top-inset,0px)}
 html,body,#map,.leaflet-container{background:var(--app-ground,#e5edf3)}
 #status,.leaflet-control-attribution,.leaflet-tooltip{background:var(--app-surface,#f8fbff);color:var(--app-ink,#112d43)}
@@ -321,7 +325,7 @@ function finishVehicleMotion(){
  vehicleMoves.forEach(move=>Object.assign(move.vehicle,move.target));vehicleMoves.clear();
  draw();
 }
-window.setVehicleMotionEnabled=enabled=>{vehicleMotionEnabled=enabled;if(!enabled)finishVehicleMotion()};
+window.setVehicleMotionEnabled=enabled=>{vehicleMotionEnabled=enabled;document.body.classList.toggle('still',!enabled);if(!enabled)finishVehicleMotion()};
 reducedVehicleMotion.addEventListener('change',()=>{if(reducedVehicleMotion.matches)finishVehicleMotion()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)finishVehicleMotion()});
 window.updateVehiclePaths=items=>{
@@ -348,12 +352,27 @@ function animateVehicles(now){
  vehicleGroups.forEach(({marker,group})=>marker.setLatLng([group.reduce((s,v)=>s+v.lat,0)/group.length,group.reduce((s,v)=>s+v.lon,0)/group.length]));
  if(vehicleMoves.size)vehicleFrame=requestAnimationFrame(animateVehicles);else draw();
 }
+// Twelve bulbs on a thin wire, set between the heading arrow's flanks and turning with it.
+// Warm white, amber and orange repeat; alternate bulbs twinkle half a cycle apart.
+const lightColors=['#fff3c4','#ffb300','#ff7a1a'];
+function lightRing(heading){
+ const ns='http://www.w3.org/2000/svg',ring=document.createElementNS(ns,'g');ring.setAttribute('transform','rotate('+(+heading||0)+')');
+ const wire=document.createElementNS(ns,'circle');wire.setAttribute('r','21');wire.setAttribute('fill','none');wire.setAttribute('stroke','#3d2f1c');wire.setAttribute('stroke-opacity','.5');wire.setAttribute('stroke-width','.9');ring.append(wire);
+ for(let i=0;i<12;i++){
+  const a=(15+30*i)*Math.PI/180,x=21*Math.sin(a),y=-21*Math.cos(a),c=lightColors[i%3];
+  const bulb=document.createElementNS(ns,'g');bulb.setAttribute('class','light-bulb'+(i%2?' late':''));
+  const glow=document.createElementNS(ns,'circle');glow.setAttribute('cx',x);glow.setAttribute('cy',y);glow.setAttribute('r','4');glow.setAttribute('fill',c);glow.setAttribute('fill-opacity','.35');
+  const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.setAttribute('r','2.2');dot.setAttribute('fill',c);dot.setAttribute('stroke','#5a3800');dot.setAttribute('stroke-width','.7');
+  bulb.append(glow,dot);ring.append(bulb);
+ }
+ return ring;
+}
 // Cluster in screen space, so every country-scale target remains independently tappable.
 function draw(){
  markers.clearLayers();vehicleGroups=[];
  const visible=vehicles.filter(v=>map.getBounds().pad(.2).contains([v.lat,v.lon]));
  const groups=new Map(),zoom=map.getZoom();
- visible.forEach(v=>{const point=map.latLngToContainerPoint([v.lat,v.lon]);const key=routeMode?v.id:Math.floor(point.x/64)+','+Math.floor(point.y/64);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(v)});
+ visible.forEach(v=>{const point=map.latLngToContainerPoint([v.lat,v.lon]);const key=routeMode||v.light?'v:'+v.id:Math.floor(point.x/64)+','+Math.floor(point.y/64);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(v)});
  const displayGroups=Array.from(groups.values()).flatMap(group=>group.length<3?group.map(v=>[v]):[group]);
  displayGroups.forEach(group=>{
   const lat=group.reduce((s,v)=>s+v.lat,0)/group.length,lon=group.reduce((s,v)=>s+v.lon,0)/group.length;
@@ -374,8 +393,10 @@ function draw(){
     const arrow=artwork;
     const outline=document.createElementNS(arrow.namespaceURI,'path');outline.setAttribute('d','M-6 -13.75 0 -22 6 -13.75 A15 15 0 1 1 -6 -13.75Z');outline.setAttribute('fill','#'+color);outline.setAttribute('stroke','#fff');outline.setAttribute('stroke-width','2');outline.setAttribute('stroke-linejoin','round');
     outline.setAttribute('transform','rotate('+v.heading+')');arrow.append(outline);
+    if(v.light)artwork.prepend(lightRing(v.heading));
    }else{
     const circle=document.createElementNS(artwork.namespaceURI,'circle');circle.setAttribute('r','15');circle.setAttribute('fill','#'+color);circle.setAttribute('stroke','#fff');circle.setAttribute('stroke-width','2');artwork.append(circle);
+    if(v.light)artwork.prepend(lightRing(0));
    }
    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','currentColor');svg.setAttribute('aria-hidden','true');
    const path=document.createElementNS(svg.namespaceURI,'path');
@@ -389,7 +410,7 @@ function draw(){
    label.append(artwork);hit.append(label);
    const marker=L.marker([v.lat,v.lon],{icon:L.divIcon({html:hit,iconSize:[48,48],iconAnchor:[24,24],className:''}),keyboard:true}).addTo(markers);
    vehicleGroups.push({marker,group});
-   marker.getElement().setAttribute('aria-label',v.type+' '+v.name+' '+v.headsign);bindMapActivation(marker,()=>NativeMap.selectVehicle(v.id));
+   marker.getElement().setAttribute('aria-label',v.type+' '+v.name+' '+v.headsign+(v.light?', fényjármű: '+v.light:''));if(v.light)marker.setZIndexOffset(1000);bindMapActivation(marker,()=>NativeMap.selectVehicle(v.id));
   }
  });
  if(!tileFailed){status.textContent='';status.style.display='none'}

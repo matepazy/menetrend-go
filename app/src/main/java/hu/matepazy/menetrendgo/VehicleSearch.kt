@@ -1,12 +1,12 @@
 package hu.matepazy.menetrendgo
 
 /** Match every term across the available service and vehicle fields, independent of the viewport. */
-internal class VehicleSearch(private val vehicles: List<Vehicle>) {
+internal class VehicleSearch(private val vehicles: List<Vehicle>, private val extra: (Vehicle) -> List<String> = { emptyList() }) {
     // Opening the map needs positions, not a normalized index of every vehicle field.
     private val entries by lazy { vehicles.map { vehicle ->
-        vehicle to listOf(vehicle.name, vehicle.routeShortName, vehicle.routeLongName,
+        vehicle to (listOf(vehicle.name, vehicle.routeShortName, vehicle.routeLongName,
             vehicle.headsign, vehicle.category, hungarianServiceName(vehicle.category, vehicle.mode),
-            vehicle.mode, vehicle.model, vehicle.registration, vehicle.uicCode, vehicle.vehicleId, vehicle.id)
+            vehicle.mode, vehicle.model, vehicle.registration, vehicle.uicCode, vehicle.vehicleId, vehicle.id) + extra(vehicle))
             .map(::vehicleSearchKey)
     } }
 

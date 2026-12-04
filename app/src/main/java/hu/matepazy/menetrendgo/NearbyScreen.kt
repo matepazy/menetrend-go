@@ -191,14 +191,18 @@ import kotlinx.coroutines.withContext
         if(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) start()
         onDispose {lifecycle.removeObserver(observer);manager.removeUpdates(listener)}
     }
-    LaunchedEffect(ready,visibleVehicles,journey) {
+    val lightCatalog=LightVehicles.catalog
+    LaunchedEffect(ready,visibleVehicles,journey,lightCatalog) {
         if(ready) {
+            val now=java.time.Instant.now()
             val array=withContext(Dispatchers.Default) { JSONArray(visibleVehicles.map { vehicle ->
                 JSONObject().put("id",vehicle.id).put("name",vehicle.displayRoute).put("headsign",vehicle.headsign)
                     .put("lat",vehicle.lat).put("lon",vehicle.lon).put("mode",vehicle.mode)
                     .put("heading",vehicle.heading ?: JSONObject.NULL)
                     .put("color",serviceColorHex(vehicle.badgeLeg()))
                     .put("type",hungarianServiceName(vehicle.category,vehicle.mode))
+                    // A fényjármű keeps its own marker and never folds into a count cluster.
+                    .apply {lightCatalog.match(vehicle,now)?.let {put("light",it.vehicle.name)}}
             }) }
             val route=JSONArray(journey?.legs.orEmpty().map {leg->JSONObject().put("geometry",leg.geometry).put("from",leg.from.json()).put("to",leg.to.json()).put("walking",leg.walking).put("color",serviceColorHex(leg))})
             mapSurface?.call("setRouteMode",routeOnly)
