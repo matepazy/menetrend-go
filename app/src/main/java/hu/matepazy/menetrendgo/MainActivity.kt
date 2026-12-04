@@ -70,10 +70,12 @@ import java.time.LocalDate
  */
 class MainActivity : ComponentActivity() {
     private var trackingRequest by mutableIntStateOf(0)
+    private var offlineRequest by mutableIntStateOf(0)
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.getBooleanExtra("tracking", false)) trackingRequest++
+        if (intent.getStringExtra("tab") == "offline") offlineRequest++
     }
     override fun attachBaseContext(newBase: Context) {
         val configuration=Configuration(newBase.resources.configuration)
@@ -82,6 +84,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && intent.getStringExtra("tab") == "offline") offlineRequest++
         Locale.setDefault(Locale.forLanguageTag("hu"))
         PassNotifications.saved(this).forEach { PassNotifications.schedule(this,it) }
         enableEdgeToEdge(statusBarStyle=SystemBarStyle.auto(
@@ -95,7 +98,8 @@ class MainActivity : ComponentActivity() {
                 if (!done) OnboardingFlow(state.termsAccepted, consentOnly = state.onboardingDone) { state.acceptTerms(); state.finishOnboarding() }
                 else StationFocusOverlay { MenetrendApp(state, intent.getStringExtra("tab"), trackingRequest,
                     if (intent.getBooleanExtra("tracking", false)) intent.getStringExtra("trackingSession") else null,
-                    onDismissOfflineSchedulesIntro = if (state.showOfflineSchedulesIntro) state::dismissOfflineSchedulesIntro else null) }
+                    onDismissOfflineSchedulesIntro = if (state.showOfflineSchedulesIntro) state::dismissOfflineSchedulesIntro else null,
+                    offlineRequest = offlineRequest) }
             }
             if (ready && !state.showOfflineSchedulesIntro && !state.showDataSourceIntro && !state.showPassesFeatureIntro) {
                 UpdateHost(state.updates)
@@ -273,6 +277,7 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
     trackingRequest: Int = 0,
     trackingSession: String? = null,
     onDismissOfflineSchedulesIntro: (() -> Unit)? = null,
+    offlineRequest: Int = 0,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(if(initialTab == "passes" && vm.passesEnabled) 2 else 0) }
     var page by rememberSaveable { mutableStateOf("search") }
@@ -335,6 +340,8 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
     val icons = listOf(Icons.Outlined.Search,Icons.Outlined.Map,Icons.Outlined.CreditCard,Icons.Outlined.Settings,Icons.Outlined.BookmarkBorder)
     val navItems=destinations.map { (index,label) -> label to icons[index] }
     fun openExtras() { returning=false; vm.settingsRequest="Extras"; tab=3; page="search"; selected=null }
+    // The offline timetable expiry notification opens Beállítások › Offline menetrendek.
+    LaunchedEffect(offlineRequest) { if(offlineRequest>0) { returning=false; vm.settingsRequest="Offline"; tab=3; page="search"; selected=null } }
     var offlineDrawer by rememberSaveable { mutableStateOf(false) }
     var offlineRoutes by rememberSaveable { mutableStateOf(false) }
     if(offlineDrawer) OfflineModeDrawer(onDismiss={offlineDrawer=false},

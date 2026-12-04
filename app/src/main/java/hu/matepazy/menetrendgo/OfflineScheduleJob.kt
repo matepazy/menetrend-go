@@ -18,6 +18,8 @@ class MenetrendGoApp : Application() {
         DataMigration.run(this)
         OfflineSchedules.init(this)
         OfflineStatus.init(this)
+        OfflineExpiryNotifications.init(this)
+        OfflineExpiryNotifications.schedule(this)
     }
 }
 
@@ -31,7 +33,10 @@ class OfflineScheduleJob : JobService() {
         OfflineSchedules.init(this)
         OfflineStatus.init(this)
         // Offline mód: queued downloads wait, and the weekly refresh skips this run.
-        if (OfflineStatus.forced) return false
+        if (OfflineStatus.forced) {
+            if (params.jobId == EXPIRY) OfflineExpiryNotifications.check(this, announce = true)
+            return false
+        }
         jobs[params.jobId] = scope.launch {
             try {
                 when (params.jobId) {
@@ -43,8 +48,20 @@ class OfflineScheduleJob : JobService() {
                         for (feed in catalog.filter { it.id in OfflineSchedules.noService }) OfflineSchedules.process(feed)
                         drainQueue()
                     }
+                    EXPIRY -> {
+                        // A last try before warning: timetables that run out soon are fetched again on Wi-Fi.
+                        if (OfflineSchedules.autoRefresh && !metered()) {
+                            val today = java.time.LocalDate.now(Budapest)
+                            val ids = OfflineExpiry.items(OfflineSchedules.installed, today).map { it.id }.toSet()
+                            if (ids.isNotEmpty()) {
+                                val catalog = runCatching { OfflineSchedules.catalog().first }.getOrDefault(emptyList())
+                                for (feed in OfflineSchedules.installedAsFeeds(catalog).filter { it.id in ids }) OfflineSchedules.process(feed, onlyIfChanged = true)
+                            }
+                        }
+                    }
                 }
             } finally {
+                OfflineExpiryNotifications.check(this@OfflineScheduleJob, announce = params.jobId == EXPIRY)
                 withContext(NonCancellable + Dispatchers.Main) {
                     jobs.remove(params.jobId); jobFinished(params, false)
                     // Feeds left waiting for Wi-Fi get a job of their own.
@@ -77,6 +94,7 @@ class OfflineScheduleJob : JobService() {
     companion object {
         private const val DOWNLOAD = 7600
         private const val REFRESH = 7601
+        private const val EXPIRY = 7602
         @Volatile private var running = false
 
         /** Schedules the download job: on any network when a queued feed may use mobile data, otherwise on Wi-Fi only. */
@@ -86,6 +104,13 @@ class OfflineScheduleJob : JobService() {
             val network = if (OfflineSchedules.queueAllowsMobile()) JobInfo.NETWORK_TYPE_ANY else JobInfo.NETWORK_TYPE_UNMETERED
             scheduler.schedule(JobInfo.Builder(DOWNLOAD, ComponentName(context, OfflineScheduleJob::class.java))
                 .setRequiredNetworkType(network).setPersisted(true).build())
+        }
+
+        /** The daily expiry check, started by the 9:00 alarm; it may download, so it runs as a job. */
+        fun checkExpiry(context: Context) {
+            if (OfflineSchedules.installed.isEmpty()) { OfflineExpiryNotifications.check(context, announce = false); return }
+            context.getSystemService(JobScheduler::class.java).schedule(JobInfo.Builder(EXPIRY, ComponentName(context, OfflineScheduleJob::class.java))
+                .setOverrideDeadline(TimeUnit.MINUTES.toMillis(15)).build())
         }
 
         fun scheduleRefresh(context: Context) {

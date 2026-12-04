@@ -92,6 +92,8 @@ class PassAlarmReceiver : BroadcastReceiver() {
 }
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) PassNotifications.saved(context).forEach { PassNotifications.schedule(context, it) }
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        PassNotifications.saved(context).forEach { PassNotifications.schedule(context, it) }
+        OfflineExpiryNotifications.schedule(context)
     }
 }

@@ -2,6 +2,12 @@ package hu.matepazy.menetrendgo
 
 import androidx.compose.ui.draw.clip
 import android.content.Intent
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.clickable
@@ -116,7 +122,7 @@ private enum class Replay(val title: String, val summary: String) {
                     item {
                         SettingsGroup {
                             SettingsRow("Megjelenés", themeLabel(vm.theme), onClick = { navigate(SettingsPage.Appearance) })
-                            SettingsRow("Értesítések", if (!notificationsEnabled) "Kikapcsolva az Androidban" else if (vm.passesEnabled) "${vm.passReminders.size} / ${PassReminder.entries.size} emlékeztető bekapcsolva" else "Android értesítésbeállítások", onClick = { navigate(SettingsPage.Notifications) })
+                            SettingsRow("Értesítések", if (!notificationsEnabled) "Kikapcsolva az Androidban" else if (vm.passesEnabled) "${vm.passReminders.size} / ${PassReminder.entries.size} emlékeztető bekapcsolva" else if (OfflineExpiryNotifications.enabled) "Offline menetrendek lejárata bekapcsolva" else "Android értesítésbeállítások", onClick = { navigate(SettingsPage.Notifications) })
                             SettingsRow("Frissítések", if (vm.updates.enabled) "Automatikus ellenőrzés bekapcsolva" else "Kézi ellenőrzés", onClick = { navigate(SettingsPage.Updates) })
                             SettingsRow("Adatforrások kezelése", vm.dataSourceMode.title, onClick = { navigate(SettingsPage.DataSources) })
                             SettingsRow("Offline menetrendek", offlineSummary(), onClick = { navigate(SettingsPage.Offline) })
@@ -257,6 +263,7 @@ private enum class Replay(val title: String, val summary: String) {
                             }
                         }
                     }
+                    item { OfflineExpirySetting() }
                     item {
                         SettingsGroup {
                             if (!notificationsEnabled) {
@@ -338,6 +345,31 @@ private enum class Replay(val title: String, val summary: String) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** Offline menetrendek lejárata: one grouped notification when downloaded timetables run out. Turning it on asks for
+ * the Android notification permission where needed. */
+@Composable private fun OfflineExpirySetting() {
+    val context = LocalContext.current
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    SettingsGroup {
+        Row(
+            Modifier.fillMaxWidth().toggleable(OfflineExpiryNotifications.enabled, role = Role.Switch, onValueChange = { on ->
+                OfflineExpiryNotifications.choose(context, on)
+                if (on && Build.VERSION.SDK_INT >= 33 &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }).padding(AppLayout.PanelPadding),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Offline menetrendek lejárata", style = MaterialTheme.typography.titleMedium)
+                Text("Reggel 9 körül szólunk, ha egy letöltött menetrend 3 napon belül lejár, vagy már lejárt. Több menetrendről egy közös értesítés érkezik.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(checked = OfflineExpiryNotifications.enabled, onCheckedChange = null)
         }
     }
 }

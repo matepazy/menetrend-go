@@ -199,6 +199,7 @@ object OfflineSchedules {
         installed = installed.filterNot { it.id == id }
         saveIndex(); network = null
         OfflineScheduleJob.scheduleRefresh(app)
+        OfflineExpiryNotifications.check(app, announce = false)
     }
 
     private fun markNoService(id: String, none: Boolean) {
@@ -268,7 +269,7 @@ object OfflineSchedules {
     private fun download(feed: OfflineFeed, zip: File, previous: InstalledOfflineFeed?): Pair<Long, Long>? {
         for (url in listOfNotNull(feed.url, feed.originalUrl)) {
             val request = Request.Builder().url(url).header("User-Agent", userAgent).apply {
-                if (previous != null && previous.sourceUpdated > 0) header("If-Modified-Since", java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME
+                if (previous != null && previous.sourceUpdated > 0 && !previous.lastServiceDay.isBefore(LocalDate.now(Budapest).plusDays(14))) header("If-Modified-Since", java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME
                     .format(java.time.Instant.ofEpochMilli(previous.sourceUpdated).atZone(java.time.ZoneOffset.UTC)))
             }.build()
             http.newCall(request).execute().use { response ->
