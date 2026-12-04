@@ -18,7 +18,10 @@
 
 A MenetrendGO egy Android-app a hazai tömegközlekedéshez. A MÁVPlusz adataiból tervez útvonalat, élőben mutatja a járműveket a térképen, megállónként listázza az indulásokat, és szól, mielőtt lejár a bérleted. Nem kell hozzá fiók, nem gyűjt analitikát, és az adataid a telefonodon maradnak.
 
-> Ez független projekt, nem a MÁV hivatalos alkalmazása. Hogy mennyire friss és pontos egy menetrendi vagy élő adat, az a szolgáltatókon múlik.
+> [!IMPORTANT]
+> **Nem hivatalos alkalmazás.** A MenetrendGO független projekt, nem a MÁV-csoport vagy a Volánbusz terméke, és nem áll kapcsolatban velük. Az adatokat a MÁVPlusz webes utazástervezője által használt, nyilvánosan nem dokumentált végpontokról tölti le. Az adatok pontosságáért ezért nem vállalunk felelősséget, és ha a végpontok megváltoznak, az app előzetes figyelmeztetés nélkül leállhat. Pontos információért nézd meg a [MÁV-csoport](https://www.mavcsoport.hu) oldalait.
+>
+> **Jogtulajdonosoknak.** Ha az alkalmazás vagy a repó az Ön vagy cége jogait sérti (például az adatok felhasználásával), kérem, jelezze a [GitHub Issues](https://github.com/matepazy/menetrend-go/issues) oldalon vagy a [mate@pazmandi.net](mailto:mate@pazmandi.net) email címen, és az érintett tartalmat eltávolítom.
 
 ## Tartalom
 
@@ -107,7 +110,10 @@ A widget mindig mutatja, mennyi idő telt el az utolsó frissítés óta. Ez há
 
 A **Beállítások → Offline menetrendek** oldalon letölthetők a Transitous magyar menetrendjei (vasút, Volánbusz, városi közlekedés, hajók). Ugyanitt vonalanként és megállónként böngészhető a menetrend.
 
-**Mikor használja az alkalmazás?** Csak akkor, ha a MÁVPlusz nem válaszol. Ilyenkor az indulási táblák, a widget, a járatok megállói és az útvonaltervezés is az offline adatokból működnek, kizárólag menetrend szerinti időkkel. Minden ilyen találatot „Offline menetrend” felirat jelöl. Késésről, kimaradásról és közleményekről offline nincs információ.
+**Mikor használja az alkalmazás?** Csak akkor, ha a MÁVPlusz nem válaszol. Ilyenkor az indulási táblák, a widget, a járatok megállói és az útvonaltervezés is az offline adatokból működnek. Minden ilyen találatot „Offline menetrend” felirat jelöl.
+
+> [!NOTE]
+> Az offline adatok csak menetrend szerinti időket tartalmaznak. Késésről, kimaradásról és közleményekről offline nincs információ.
 
 **Honnan jönnek az adatok?**
 
@@ -125,7 +131,10 @@ A **Beállítások → Offline menetrendek** oldalon letölthetők a Transitous 
 
 #### Bekapcsolás
 
-A funkció alapból rejtett. A **Beállítások → Fejlesztői beállítások → Leszállási jelzés (béta)** kapcsolóval jeleníthető meg. Kikapcsolásakor az aktív követés és a hozzá tartozó értesítések is leállnak.
+> [!NOTE]
+> A funkció béta, és alapból rejtett. A **Beállítások → Fejlesztői beállítások → Leszállási jelzés (béta)** kapcsolóval jeleníthető meg.
+
+Kikapcsolásakor az aktív követés és a hozzá tartozó értesítések is leállnak.
 
 #### Használat
 
@@ -155,7 +164,10 @@ A figyelmeztetés akkor érkezik, amikor belépsz a leszállóhely körüli kör
 
 #### Helymeghatározás és pontosság
 
-Csak friss, legfeljebb 100 méteres pontosságú helyjel számít, és a pontossági tartománynak is a körön belül kell lennie. Bizonytalan helyjelnél ezért a jelzés késhet vagy elmaradhat. Az irreális helyzetugrásokat az alkalmazás kiszűri.
+Csak friss, legfeljebb 100 méteres pontosságú helyjel számít, és a pontossági tartománynak is a körön belül kell lennie. Az irreális helyzetugrásokat az alkalmazás kiszűri.
+
+> [!WARNING]
+> Bizonytalan helyjelnél a jelzés késhet vagy elmaradhat. Kényszerített leállítás vagy kikapcsolt telefon mellett egyáltalán nincs jelzés, ezért ne hagyatkozz kizárólag erre a funkcióra.
 
 A helyfrissítések sűrűsége a céltól mért légvonalbeli távolságtól függ, terelés közben is.
 
@@ -183,7 +195,6 @@ A váltási távolságok a járműnem konzervatív felső sebességével számol
 - A betöltött útvonal követése internet nélkül is működik.
 - Az aktív útvonal és a kiküldött jelzés állapota helyben megmarad. Helyzetelőzmény nem kerül mentésre vagy feltöltésre.
 - Ha a folyamat leáll, a rendszer esetenként helyreállítja a szolgáltatást. Ha nem, a szünetelő követés az alkalmazásban folytatható.
-- Kényszerített leállítás vagy kikapcsolt telefon mellett nincs jelzés.
 - Egy követés legfeljebb 18 óráig marad aktív.
 
 ## Adatkezelés
@@ -199,7 +210,8 @@ A váltási távolságok a járműnem konzervatív felső sebességével számol
 - A frissítésellenőrzés a GitHub nyilvános API-ját hívja.
 - Az Offline menetrendek oldal a forrásjegyzéket a GitHubról, a csomagokat a Transitousról vagy a kiadótól tölti le. Ezek a kérések nem tartalmaznak személyes adatot.
 
-**Bérletek.** A bérletnyilvántartás nem jegytárca, a rögzített adatok nem igazolják az utazási jogosultságot. Az útvonalhoz jelzett bérletérvényesség tájékoztató jellegű, különösen határ menti szakaszokon, helyi járatokon és helyjegyköteles vonatokon.
+> [!WARNING]
+> A bérletnyilvántartás nem jegytárca, a rögzített adatok nem igazolják az utazási jogosultságot. Az útvonalhoz jelzett bérletérvényesség tájékoztató jellegű, különösen határ menti szakaszokon, helyi járatokon és helyjegyköteles vonatokon.
 
 ## Fejlesztés
 
@@ -245,9 +257,11 @@ Az Alap, Műhold és Hibrid térkép a Google Maps SDK for Androidot használja.
 3. Korlátozd a kulcsot a **Maps SDK for Android** API-ra, valamint a `hu.matepazy.menetrendgo` csomagnévre és az aláírókulcs SHA-1 ujjlenyomatára. A debug és a release aláírás ujjlenyomata eltér, mindkettőt a `.\gradlew.bat :app:signingReport` paranccsal listázhatod. Google Play App Signing esetén a Play Console alkalmazásaláíró tanúsítványa is kell.
 4. Szinkronizáld a Gradle-projektet, majd fordítsd újra és telepítsd az alkalmazást.
 
+> [!WARNING]
+> A kulcs fordításkor kerül a manifestbe. Ne másold forráskódba vagy verziókövetett fájlba.
+
 **Tudnivalók a kulcsról**
 
-- A kulcs fordításkor kerül a manifestbe. Ne másold forráskódba vagy verziókövetett fájlba.
 - CI-ben a `MAPS_API_KEY` környezeti változó is használható, és elsőbbséget élvez a helyi fájllal szemben.
 - Kulcs nélkül a Google térkép beállítási üzenetet mutat, a Vasúti és Saját térkép továbbra is működik.
 - A Google térképhez Google Play-szolgáltatásokat tartalmazó telefon vagy emulátor kell.
@@ -315,7 +329,8 @@ A `signing/` könyvtár, a kulcstárak és a fordítási kimenetek nincsenek a G
 2. Készíts GitHub release-t `v1.0.1` vagy `v1.1.0-beta.1` formájú taggel. A béta kiadást jelöld előzetes kiadásként.
 3. Csatold az exportált APK-t.
 
-A meglévő telepítések csak azonos alkalmazásazonosítóval és aláírókulccsal frissíthetők.
+> [!WARNING]
+> A meglévő telepítések csak azonos alkalmazásazonosítóval és aláírókulccsal frissíthetők. Ha elveszted a kulcstárat, a felhasználóknak újra kell telepíteniük az appot, ezért készíts róla biztonsági mentést.
 
 **Fork esetén** a frissítési forrást a `VersionUpdater.kt`, a projekt hivatkozását és a térkép User-Agentjét a `NearbyScreen.kt` fájlban állítsd át a saját repódra.
 
@@ -343,4 +358,7 @@ Az ikonokat a repó gyökeréből a `python scripts/generate_branding.py` paranc
 
 ## Hibajelentés
 
-Hibát a [GitHub Issues](https://github.com/matepazy/menetrend-go/issues) oldalon jelezhetsz. Írd meg az app és az Android verzióját, és hogy milyen lépésekkel jön elő a hiba. Ha egy menetrend tér el, add meg a keresés dátumát és a járatot is. Aláírókulcsot, jelszót vagy személyes bérletadatot ne csatolj.
+Hibát a [GitHub Issues](https://github.com/matepazy/menetrend-go/issues) oldalon jelezhetsz. Írd meg az app és az Android verzióját, és hogy milyen lépésekkel jön elő a hiba. Ha egy menetrend tér el, add meg a keresés dátumát és a járatot is.
+
+> [!WARNING]
+> Az issue-k nyilvánosak. Aláírókulcsot, jelszót vagy személyes bérletadatot ne csatolj.
