@@ -4,9 +4,9 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.Layout
@@ -28,10 +28,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.withRotation
+import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -303,21 +305,14 @@ private fun wrappedShareImage(context: Context, card: WrappedCard, snapshot: Mav
     val canvas = AndroidCanvas(bitmap)
     val palette = chapter.palette
     val ink = palette.ink.toArgb()
+    val muted = ColorUtils.setAlphaComponent(ink, 150)
+    val faint = ColorUtils.setAlphaComponent(ink, 40)
     val accent = palette.accent.toArgb()
     val bold = Typeface.create("sans-serif", Typeface.BOLD)
+    val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     val regular = Typeface.create("sans-serif", Typeface.NORMAL)
     val display = ResourcesCompat.getFont(context, R.font.wrapped_display) ?: bold
-    val rail = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent; strokeWidth = 37f }
     canvas.drawColor(palette.ground.toArgb())
-    canvas.drawLine(-20f, 1196f, 1120f, 1004f, rail)
-    canvas.drawLine(-20f, 1262f, 1120f, 1070f, rail.apply { alpha = 82; strokeWidth = 3f })
-    val coach = chapter in listOf(WrappedChapter.Coach, WrappedChapter.CoachSplit, WrappedChapter.CoachLate)
-    val vehicle = BitmapFactory.decodeResource(context.resources, if (coach) R.drawable.footer_inovell else R.drawable.footer_flirt)
-    canvas.withRotation(-9.57f, 396f, 1127f) {
-        val target = if (coach) RectF(242f, 954f, 815f, 1119f) else RectF(-45f, 1040f, 910f, 1119f)
-        drawBitmap(vehicle, null, target, Paint(Paint.FILTER_BITMAP_FLAG))
-    }
-    vehicle.recycle()
 
     fun write(text: String, y: Float, size: Float, type: Typeface, color: Int = ink, draw: Boolean = true): Float {
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -325,27 +320,58 @@ private fun wrappedShareImage(context: Context, card: WrappedCard, snapshot: Mav
             typeface = type
             this.color = color
         }
-        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, 920)
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).build()
-        if (draw) canvas.withTranslation(76f, y) { layout.draw(this) }
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, WrappedShareWidth)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).setLineSpacing(0f, 1.08f).build()
+        if (draw) canvas.withTranslation(WrappedShareMargin, y) { layout.draw(this) }
         return y + layout.height
     }
+    fun label(text: String, x: Float, size: Float, type: Typeface, color: Int, align: Paint.Align = Paint.Align.LEFT) =
+        canvas.drawText(text, x, 112f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = size; typeface = type; this.color = color; textAlign = align
+        })
 
-    write("MenetrendGO", 72f, 33f, bold)
-    write(WrappedTitle, 123f, 72f, bold)
-    write(card.period ?: snapshot.period, 214f, 31f, bold)
-    val titleEnd = write(card.heading, 306f, 54f, bold)
-    val heroPaint = TextPaint().apply { textSize = 258f; typeface = display }
-    val heroSize = (258f * 886f / heroPaint.measureText(card.hero)).coerceAtMost(258f)
-    val factsTop = write(card.hero, titleEnd + 16f, heroSize, display, accent) + 35f
-    // Longer punchlines shrink rather than run into the vehicle artwork.
-    val factSize = (34 downTo 24).firstOrNull { size ->
-        card.facts.fold(factsTop) { y, fact -> write(fact, y, size.toFloat(), regular, draw = false) + 13f } <= 985f
-    }?.toFloat() ?: 24f
-    var y = factsTop
-    for (fact in card.facts) y = write(fact, y, factSize, regular) + 13f
-    write(card.attribution ?: "MÁV-csoport · Ferenci Tamás / vonat-keses", 1270f, 24f, bold)
-    write("Független összeállítás", 1304f, 23f, regular)
+    label(WrappedTitle, WrappedShareMargin, 30f, bold, ink)
+    label(card.period ?: snapshot.period, 1080f - WrappedShareMargin, 28f, regular, muted, Paint.Align.RIGHT)
+
+    // Heading, hero number and facts form one block, centred in the space between the header and the source line.
+    val heroPaint = TextPaint().apply { textSize = 240f; typeface = display }
+    val heroSize = (240f * WrappedShareWidth / heroPaint.measureText(card.hero)).coerceAtMost(240f)
+    fun block(factSize: Float, top: Float, draw: Boolean): Float {
+        val heroTop = write(card.heading, top, 44f, medium, draw = draw) + 28f
+        var y = write(card.hero, heroTop, heroSize, display, accent, draw) + 40f
+        card.facts.forEachIndexed { index, fact ->
+            y = write(fact, y, factSize, regular, if (index == 0) ink else muted, draw) + 14f
+        }
+        return y - 14f - top
+    }
+    val area = 220f..1110f
+    val factSize = (34 downTo 24).firstOrNull { block(it.toFloat(), 0f, false) <= area.endInclusive - area.start }?.toFloat() ?: 24f
+    val height = block(factSize, 0f, false)
+    block(factSize, (area.start + (area.endInclusive - area.start - height) / 2).coerceAtLeast(area.start), true)
+
+    write("Forrás: ${card.attribution ?: "MÁV-csoport · Ferenci Tamás / vonat-keses"} · független összeállítás", 1140f, 22f, regular, muted)
+    canvas.drawRect(WrappedShareMargin, 1222f, 1080f - WrappedShareMargin, 1224f, Paint().apply { color = faint })
+    drawWrappedFooter(context, canvas, ink, muted, bold, regular)
     return bitmap
 }
 
+/** Quiet MenetrendGO sign-off: app icon and name on the left, website on the right. */
+private fun drawWrappedFooter(context: Context, canvas: AndroidCanvas, ink: Int, muted: Int, bold: Typeface, regular: Typeface) {
+    val tile = RectF(WrappedShareMargin, 1252f, WrappedShareMargin + 52f, 1304f)
+    val path = Path().apply { addRoundRect(tile, 13f, 13f, Path.Direction.CW) }
+    canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.ic_launcher_background) })
+    ContextCompat.getDrawable(context, R.drawable.ic_launcher_foreground)?.let { logo ->
+        // Adaptive-icon foregrounds show only their inner 72 of 108 units.
+        val bleed = tile.width() * 18f / 72f
+        logo.setBounds((tile.left - bleed).toInt(), (tile.top - bleed).toInt(), (tile.right + bleed).toInt(), (tile.bottom + bleed).toInt())
+        canvas.withClip(path) { logo.draw(this) }
+    }
+    val baseline = tile.centerY() + 10f
+    canvas.drawText("MenetrendGO", tile.right + 18f, baseline,
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink; textSize = 29f; typeface = bold })
+    canvas.drawText("menetrendgo.hu", 1080f - WrappedShareMargin, baseline,
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = muted; textSize = 28f; typeface = regular; textAlign = Paint.Align.RIGHT })
+}
+
+private const val WrappedShareMargin = 84f
+private const val WrappedShareWidth = 1080 - 2 * 84
