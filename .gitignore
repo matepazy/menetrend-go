@@ -35,6 +35,7 @@ scripts/*
 !scripts/generate_pass_county_icons.py
 !scripts/refresh-fleet-photo-urls.mjs
 !scripts/build_mav_stop_index.py
+!scripts/mav_wrapped_2026.py
 start_emu.bat
 CHANGELOG.md
 .codex/

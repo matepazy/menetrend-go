@@ -1,0 +1,61 @@
+name: Refresh MÁV Wrapped 2026 data
+
+on:
+  schedule:
+    - cron: "23 6 * * 2,5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mav-wrapped-2026-data
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'matepazy/menetrend-go' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Publish updated data to the snapshot branch
+        shell: bash
+        run: |
+          asset=app/src/main/assets/mav-wrapped-2026.json
+          branch=refs/heads/wrapped-2026-data
+          publication="$RUNNER_TEMP/wrapped-publication"
+          generated="$RUNNER_TEMP/mav-wrapped-2026.json"
+          base=HEAD
+          published=false
+
+          if git ls-remote --exit-code origin "$branch"; then
+            git fetch --no-tags --depth=1 origin "$branch"
+            base=FETCH_HEAD
+            published=true
+          else
+            result=$?
+            test "$result" -eq 2
+          fi
+          git worktree add --detach "$publication" "$base"
+
+          complete="$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); print(s["through"] == "2026-12-31" and all("fareSales" in m for m in s["months"]) and sum(m["days"] for m in s.get("archive", {}).get("months", [])) == 61)' "$publication/$asset")"
+          if [[ "$complete" != True ]]; then
+            python3 -m venv "$RUNNER_TEMP/wrapped-python"
+            "$RUNNER_TEMP/wrapped-python/bin/pip" install 'pyarrow==26.0.1' 'beautifulsoup4==4.15.0'
+            "$RUNNER_TEMP/wrapped-python/bin/python" scripts/mav_wrapped_2026.py \
+              --previous "$publication/$asset" --output "$generated"
+          fi
+
+          if [[ -f "$generated" ]] && ! cmp -s "$publication/$asset" "$generated"; then
+            python3 -c 'import json,sys; old,new=(json.load(open(p))["through"] for p in sys.argv[1:]); sys.exit("Snapshot cutoff moved backwards." if new < old else 0)' "$publication/$asset" "$generated"
+            cp "$generated" "$publication/$asset"
+            git -C "$publication" add -- "$asset"
+            git -C "$publication" -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m 'Refresh MÁV Wrapped 2026 snapshot'
+          elif [[ "$published" == true ]]; then
+            exit 0
+          fi
+
+          git -C "$publication" push origin "HEAD:$branch"

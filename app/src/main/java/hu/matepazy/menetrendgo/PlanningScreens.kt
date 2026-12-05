@@ -161,14 +161,20 @@ private class RouteMarkBounds { var box by mutableStateOf<Rect?>(null); var a by
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun SearchScreen(vm: AppState, onSearch: () -> Unit) =
-    SearchScreen(vm, {}, onSearch)
+    SearchScreen(vm, onTracking = {}, onSearch = onSearch)
 
-@Composable fun SearchScreen(vm: AppState, onTracking: (Journey) -> Unit, onSearch: () -> Unit) {
+@Composable fun SearchScreen(
+    vm: AppState,
+    onTracking: (Journey) -> Unit,
+    onWrapped: (() -> Unit)? = null,
+    onSearch: () -> Unit,
+) {
     var showAlerts by rememberSaveable { mutableStateOf(false) }
     if(showAlerts) NetworkAlertsDrawer(vm) { showAlerts=false }
     val tracking by JourneyTracking.state.collectAsState()
     val trackingContext = LocalContext.current
     LaunchedEffect(Unit) { JourneyTracking.load(trackingContext) }
+    val wrappedBanner = if (onWrapped != null) rememberWrappedBannerDismissal() else null
     var picker by remember { mutableStateOf<String?>(null) }
     var datePicker by remember { mutableStateOf(false) }
     var timePicker by remember { mutableStateOf(false) }
@@ -255,6 +261,11 @@ private class RouteMarkBounds { var box by mutableStateOf<Rect?>(null); var a by
             }
         }
         if (vm.journeyTrackingBetaEnabled && tracking.session != null) item { ActiveJourneyTracking(onTracking) }
+        if (onWrapped != null && wrappedBanner?.first == true && picker == null) {
+            item(key = "mav-wrapped-2026") {
+                MavWrappedBanner(onOpen = onWrapped, onDismiss = wrappedBanner.second)
+            }
+        }
         item { Column(verticalArrangement=Arrangement.spacedBy(AppLayout.RelatedGap)) {
             SearchCollectionTabs(collection,Modifier.padding(top=AppLayout.SectionGap-AppLayout.ItemGap).onGloballyPositioned { swipeHost.tabTop=it.positionInWindow().y }) { vm.chooseSearchCollection(it) }
             // Saved sits on the left, recents on the right; both panes follow the same progress value, so a finger can drag them.

@@ -281,6 +281,7 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
 ) {
     var tab by rememberSaveable { mutableIntStateOf(if(initialTab == "passes" && vm.passesEnabled) 2 else 0) }
     var page by rememberSaveable { mutableStateOf("search") }
+    var wrappedOpen by rememberSaveable { mutableStateOf(false) }
     var selected by vm::selectedJourney
     var journeyReturnPage by rememberSaveable { mutableStateOf("results") }
     LaunchedEffect(trackingRequest, trackingSession) {
@@ -413,7 +414,7 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
                                 page=="trip" && tab==1 -> NearbyScreen(vm)
                                 page=="journey" && journeyReturnPage=="results" -> ResultsScreen(vm,resultsNavigation,{},refreshDepartures=false) {}
                                 page=="journey" && tab==4 -> SavedScreen(vm,{},onJourney={})
-                                else -> SearchScreen(vm) {}
+                                else -> SearchScreen(vm, onTracking = {}, onWrapped = { wrappedOpen = true }) {}
                             }
     }
     CompositionLocalProvider(LocalNavigationInMotion provides { navInMotion }) {
@@ -432,18 +433,20 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
                             (tab==0 || tab==4) && page=="journey" && selected!=null -> JourneyScreen(vm,selected!!,::back,
                                 onTrip={ leg -> returning=false;tripId=leg.tripId; tripDay=Instant.ofEpochMilli(leg.start).atZone(Budapest).toLocalDate().toString(); vm.loadTrip(tripId,tripDay); page="trip" },
                                 onMap={ returning=false;vm.mapVehicle=null;page="routeMap" })
-                            tab==0 -> SearchScreen(vm,onTracking={selected=it;tab=0;journeyReturnPage="search";page="journey"}) { returning=false;vm.search();page="results" }
+                            tab==0 -> SearchScreen(vm,onTracking={selected=it;tab=0;journeyReturnPage="search";page="journey"},
+                                onWrapped={wrappedOpen=true}) { returning=false;vm.search();page="results" }
                             tab==4 && vm.savedEnabled -> SavedScreen(vm,onSearch={ returning=false;tab=0;vm.search();page="results" },onPlan={ returning=false;tab=0;page="search" }) {
                                 returning=false;selected=it;journeyReturnPage="search";page="journey" }
                             tab==1 -> NearbyScreen(vm)
                             tab==2 && vm.passesEnabled -> PassesScreen(vm)
-                            else -> SettingsScreen(vm)
+                            else -> SettingsScreen(vm, onWrapped = { wrappedOpen = true })
                         }
                         }
                         }
         }
     }
     }
+    if (wrappedOpen) MavWrappedScreen { wrappedOpen = false }
     if (onDismissOfflineSchedulesIntro != null) {
         OfflineSchedulesIntro(onDismissOfflineSchedulesIntro)
         LaunchedEffect(vm) { vm.markOfflineSchedulesIntroPresented() }

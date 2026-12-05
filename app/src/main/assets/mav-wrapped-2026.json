@@ -1,0 +1,557 @@
+{
+  "schemaVersion": 1,
+  "through": "2026-10-31",
+  "months": [
+    {
+      "month": 1,
+      "railTrips": 94283,
+      "railDelayBands": [
+        70807,
+        15052,
+        5616,
+        2164,
+        531,
+        113
+      ],
+      "railLate20": 6004,
+      "coachRegionalTrips": 991838,
+      "coachRegionalOnTime": 959822,
+      "coachSuburbanTrips": 70684,
+      "coachSuburbanOnTime": 54304,
+      "coachLate20": 11972,
+      "hevTrips": 25103,
+      "hevRate": 99.12,
+      "hevLineTrips": [
+        7645,
+        3469,
+        7653,
+        6336
+      ],
+      "hevLineRates": [
+        98.98,
+        99.08,
+        99.86,
+        98.42
+      ],
+      "fareSales": {
+        "countryPasses": 307695,
+        "countyPasses": 663029,
+        "railReservations": 798422,
+        "premiumReservations": 14164,
+        "bicycleTickets": 9344,
+        "bicycleReservations": 2141,
+        "bicyclePasses": 1220,
+        "countryDayTickets": 17106,
+        "countyDayTickets": 326891
+      }
+    },
+    {
+      "month": 2,
+      "railTrips": 86287,
+      "railDelayBands": [
+        72443,
+        10367,
+        2681,
+        609,
+        147,
+        40
+      ],
+      "railLate20": 2202,
+      "coachRegionalTrips": 929050,
+      "coachRegionalOnTime": 912405,
+      "coachSuburbanTrips": 64886,
+      "coachSuburbanOnTime": 52085,
+      "coachLate20": 4805,
+      "hevTrips": 22884,
+      "hevRate": 99.61,
+      "hevLineTrips": [
+        6980,
+        3199,
+        6955,
+        5750
+      ],
+      "hevLineRates": [
+        99.23,
+        99.66,
+        99.86,
+        99.76
+      ],
+      "fareSales": {
+        "countryPasses": 300911,
+        "countyPasses": 647607,
+        "railReservations": 840141,
+        "premiumReservations": 14481,
+        "bicycleTickets": 16582,
+        "bicycleReservations": 3690,
+        "bicyclePasses": 1516,
+        "countryDayTickets": 17983,
+        "countyDayTickets": 344286
+      }
+    },
+    {
+      "month": 3,
+      "railTrips": 95324,
+      "railDelayBands": [
+        79704,
+        11839,
+        2921,
+        682,
+        139,
+        39
+      ],
+      "railLate20": 2396,
+      "coachRegionalTrips": 1020925,
+      "coachRegionalOnTime": 1003599,
+      "coachSuburbanTrips": 72902,
+      "coachSuburbanOnTime": 57530,
+      "coachLate20": 3894,
+      "hevTrips": 25489,
+      "hevRate": 99.81,
+      "hevLineTrips": [
+        7743,
+        3700,
+        7690,
+        6356
+      ],
+      "hevLineRates": [
+        99.85,
+        99.54,
+        99.96,
+        99.75
+      ],
+      "fareSales": {
+        "countryPasses": 341950,
+        "countyPasses": 696702,
+        "railReservations": 1001061,
+        "premiumReservations": 16586,
+        "bicycleTickets": 40084,
+        "bicycleReservations": 7620,
+        "bicyclePasses": 2202,
+        "countryDayTickets": 21792,
+        "countyDayTickets": 400042
+      }
+    },
+    {
+      "month": 4,
+      "railTrips": 90623,
+      "railDelayBands": [
+        75052,
+        12028,
+        2760,
+        673,
+        96,
+        14
+      ],
+      "railLate20": 2258,
+      "coachRegionalTrips": 936675,
+      "coachRegionalOnTime": 919357,
+      "coachSuburbanTrips": 68499,
+      "coachSuburbanOnTime": 54123,
+      "coachLate20": 4426,
+      "hevTrips": 24047,
+      "hevRate": 99.72,
+      "hevLineTrips": [
+        7106,
+        3494,
+        7367,
+        6080
+      ],
+      "hevLineRates": [
+        99.31,
+        99.8,
+        99.99,
+        99.84
+      ],
+      "fareSales": {
+        "countryPasses": 336171,
+        "countyPasses": 650752,
+        "railReservations": 1156988,
+        "premiumReservations": 16296,
+        "bicycleTickets": 65727,
+        "bicycleReservations": 16029,
+        "bicyclePasses": 2499,
+        "countryDayTickets": 26307,
+        "countyDayTickets": 411590
+      }
+    },
+    {
+      "month": 5,
+      "railTrips": 93732,
+      "railDelayBands": [
+        75123,
+        13721,
+        3636,
+        982,
+        234,
+        36
+      ],
+      "railLate20": 3261,
+      "coachRegionalTrips": 959956,
+      "coachRegionalOnTime": 940249,
+      "coachSuburbanTrips": 70241,
+      "coachSuburbanOnTime": 56748,
+      "coachLate20": 3261,
+      "hevTrips": 24643,
+      "hevRate": 99.4,
+      "hevLineTrips": [
+        7604,
+        3361,
+        7518,
+        6160
+      ],
+      "hevLineRates": [
+        99.11,
+        99.38,
+        99.85,
+        99.24
+      ],
+      "fareSales": {
+        "countryPasses": 377588,
+        "countyPasses": 644381,
+        "railReservations": 1418986,
+        "premiumReservations": 16518,
+        "bicycleTickets": 94655,
+        "bicycleReservations": 31641,
+        "bicyclePasses": 2279,
+        "countryDayTickets": 27889,
+        "countyDayTickets": 426919
+      }
+    },
+    {
+      "month": 6,
+      "railTrips": 92442,
+      "railDelayBands": [
+        72315,
+        14188,
+        4314,
+        1305,
+        275,
+        45
+      ],
+      "railLate20": 4005,
+      "coachRegionalTrips": 969340,
+      "coachRegionalOnTime": 951964,
+      "coachSuburbanTrips": 70289,
+      "coachSuburbanOnTime": 59231,
+      "coachLate20": 4213,
+      "hevTrips": 21775,
+      "hevRate": 99.43,
+      "hevLineTrips": [
+        7411,
+        3428,
+        4779,
+        6157
+      ],
+      "hevLineRates": [
+        99.46,
+        98.86,
+        100.0,
+        99.25
+      ],
+      "fareSales": {
+        "countryPasses": 382499,
+        "countyPasses": 596529,
+        "railReservations": 1376318,
+        "premiumReservations": 15906,
+        "bicycleTickets": 83777,
+        "bicycleReservations": 36826,
+        "bicyclePasses": 2830,
+        "countryDayTickets": 26669,
+        "countyDayTickets": 408601
+      }
+    },
+    {
+      "month": 7,
+      "railTrips": 95893,
+      "railDelayBands": [
+        76238,
+        14562,
+        3762,
+        1000,
+        273,
+        58
+      ],
+      "railLate20": 3353,
+      "coachRegionalTrips": 924448,
+      "coachRegionalOnTime": 912634,
+      "coachSuburbanTrips": 69989,
+      "coachSuburbanOnTime": 63826,
+      "coachLate20": 3377,
+      "hevTrips": 23667,
+      "hevRate": 99.61,
+      "hevLineTrips": [
+        7484,
+        3503,
+        6176,
+        6504
+      ],
+      "hevLineRates": [
+        99.45,
+        99.8,
+        99.9,
+        99.4
+      ],
+      "fareSales": {
+        "countryPasses": 367865,
+        "countyPasses": 562888,
+        "railReservations": 1498143,
+        "premiumReservations": 18534,
+        "bicycleTickets": 110970,
+        "bicycleReservations": 53215,
+        "bicyclePasses": 2860,
+        "countryDayTickets": 31373,
+        "countyDayTickets": 433448
+      }
+    },
+    {
+      "month": 8,
+      "railTrips": 94522,
+      "railDelayBands": [
+        68896,
+        17619,
+        5898,
+        1635,
+        396,
+        78
+      ],
+      "railLate20": 5455,
+      "coachRegionalTrips": 876205,
+      "coachRegionalOnTime": 866086,
+      "coachSuburbanTrips": 67109,
+      "coachSuburbanOnTime": 59494,
+      "coachLate20": 3232,
+      "hevTrips": 25368,
+      "hevRate": 99.33,
+      "hevLineTrips": [
+        8378,
+        3334,
+        7527,
+        6129
+      ],
+      "hevLineRates": [
+        99.09,
+        98.32,
+        99.83,
+        99.59
+      ],
+      "fareSales": {
+        "countryPasses": 380955,
+        "countyPasses": 592299,
+        "railReservations": 1489451,
+        "premiumReservations": 18133,
+        "bicycleTickets": 108786,
+        "bicycleReservations": 51231,
+        "bicyclePasses": 2699,
+        "countryDayTickets": 32780,
+        "countyDayTickets": 434074
+      }
+    },
+    {
+      "month": 9,
+      "railTrips": 92456,
+      "railDelayBands": [
+        66807,
+        17668,
+        5927,
+        1637,
+        349,
+        68
+      ],
+      "railLate20": 5453,
+      "coachRegionalTrips": 1005634,
+      "coachRegionalOnTime": 979584,
+      "coachSuburbanTrips": 72368,
+      "coachSuburbanOnTime": 56702,
+      "coachLate20": 7885,
+      "hevTrips": 24821,
+      "hevRate": 99.14,
+      "hevLineTrips": [
+        7546,
+        3599,
+        7475,
+        6201
+      ],
+      "hevLineRates": [
+        97.8,
+        99.5,
+        99.95,
+        99.6
+      ],
+      "fareSales": {
+        "countryPasses": 361548,
+        "countyPasses": 667666,
+        "railReservations": 1100305,
+        "premiumReservations": 15150,
+        "bicycleTickets": 62185,
+        "bicycleReservations": 21137,
+        "bicyclePasses": 2568,
+        "countryDayTickets": 23918,
+        "countyDayTickets": 415998
+      }
+    },
+    {
+      "month": 10,
+      "railTrips": 94244,
+      "railDelayBands": [
+        68990,
+        17224,
+        5939,
+        1732,
+        306,
+        53
+      ],
+      "railLate20": 5606,
+      "coachRegionalTrips": 978854,
+      "coachRegionalOnTime": 956550,
+      "coachSuburbanTrips": 72162,
+      "coachSuburbanOnTime": 55832,
+      "coachLate20": 7169,
+      "hevTrips": 24566,
+      "hevRate": 99.47,
+      "hevLineTrips": [
+        7537,
+        3448,
+        7621,
+        5960
+      ],
+      "hevLineRates": [
+        99.44,
+        99.42,
+        99.96,
+        98.93
+      ],
+      "fareSales": {
+        "countryPasses": 370668,
+        "countyPasses": 657901,
+        "railReservations": 1098719,
+        "premiumReservations": 16948,
+        "bicycleTickets": 52595,
+        "bicycleReservations": 12909,
+        "bicyclePasses": 2177,
+        "countryDayTickets": 28872,
+        "countyDayTickets": 440146
+      }
+    }
+  ],
+  "lines": {
+    "count": 14,
+    "best": {
+      "code": "131",
+      "name": "Szeged – Hódmezővásárhely (TramTrain)",
+      "rate": 97.82
+    },
+    "worst": {
+      "code": "120a",
+      "name": "Budapest – Újszász – Szolnok",
+      "rate": 66.56
+    }
+  },
+  "independent": {
+    "observedDays": 285,
+    "observedThrough": "2026-10-31",
+    "arrivals": 822821,
+    "delayMinutes": 3476501,
+    "minTrainRuns": 50,
+    "bestTrain": {
+      "number": 36420,
+      "name": "személyvonat",
+      "arrivals": 279,
+      "punctual": 279
+    },
+    "worstTrain": {
+      "number": 952,
+      "name": "GÖCSEJ InterCity",
+      "arrivals": 104,
+      "punctual": 0
+    },
+    "files": [
+      {
+        "month": 1,
+        "sha256": "6dfaa1a9f2e5d05455ad447b66fd4eeedcd8a02238590be8c5d9a69268ea8f8f"
+      },
+      {
+        "month": 2,
+        "sha256": "a24e2400568bb57813f57c6a9e6c5bd4d4ba8b98111e21e21811394ad6b578ed"
+      },
+      {
+        "month": 3,
+        "sha256": "af48776bd94c111ae7c5a7a01815d4c94ccbab0ac60afa0fcfcc2635dfb4e2b9"
+      },
+      {
+        "month": 4,
+        "sha256": "a9921b0c0475cb3934b4f96062a37d5ff637145ae7bb4dfac81458348a628307"
+      },
+      {
+        "month": 5,
+        "sha256": "56522dba881685ea9ab5325c21b8442510ff91feb0135b73d6aaf299ed89c8e8"
+      },
+      {
+        "month": 6,
+        "sha256": "4757e4403d0379ff1c155db39721165849538cb6ed2a8550c8449b6b4b2046ca"
+      },
+      {
+        "month": 7,
+        "sha256": "b36b3039ccaa8de085674b998443828e0c4cdf42feb93d697e179c9984368908"
+      },
+      {
+        "month": 8,
+        "sha256": "afc89a8e1140d02c90a6bc2b888c53bde22358f650c964847cf386a33a3e75cd"
+      },
+      {
+        "month": 9,
+        "sha256": "f6fbdd19b9205cd4ab50587c7cb9d2618f7c141900b5241a5c23526f9ab5f80f"
+      },
+      {
+        "month": 10,
+        "sha256": "08d7e90f35027ff26b4d6eaf110a434a3ef48780c13cf25be804c73d9b7e630b"
+      }
+    ]
+  },
+  "archive": {
+    "through": "2026-12-04",
+    "months": [
+      {
+        "month": 11,
+        "days": 30,
+        "trains": 100849,
+        "stops": 1265540,
+        "late5Rate": 31.29,
+        "late15Rate": 6.86
+      },
+      {
+        "month": 12,
+        "days": 4,
+        "trains": 13882,
+        "stops": 191547,
+        "late5Rate": 31.82,
+        "late15Rate": 7.04
+      }
+    ],
+    "decemberEstimate": {
+      "estimatedDays": 27,
+      "stops": 1330968,
+      "late5Rate": 31.38,
+      "late15Rate": 6.89,
+      "late15Stops": 91694,
+      "estimatedLate15Stops": 78217
+    }
+  },
+  "fareForecast": [
+    {
+      "month": 11,
+      "countryPasses": 330531,
+      "countyPasses": 649973,
+      "railReservations": 905981,
+      "countryDayTickets": 23806,
+      "countyDayTickets": 406329
+    },
+    {
+      "month": 12,
+      "countryPasses": 330214,
+      "countyPasses": 632334,
+      "railReservations": 1022914,
+      "countryDayTickets": 27704,
+      "countyDayTickets": 443798
+    }
+  ]
+}

@@ -51,7 +51,7 @@ private enum class Replay(val title: String, val summary: String) {
     OfflineSchedules("Offline menetrendek", "A frissítés bemutatója"),
 }
 
-@Composable fun SettingsScreen(vm: AppState) {
+@Composable fun SettingsScreen(vm: AppState, onWrapped: (() -> Unit)? = null) {
     var route by rememberSaveable { mutableStateOf(SettingsPage.Home.name) }
     // The navigation long-press menu can ask for a sub-page (Kiegészítő funkciók).
     vm.settingsRequest?.let { request -> route = request; SideEffect { vm.settingsRequest = null } }
@@ -71,9 +71,9 @@ private enum class Replay(val title: String, val summary: String) {
     PredictiveBackPane(
         enabled = page != SettingsPage.Home,
         onBack = { route = page.parent.name },
-        preview = { SettingsContent(vm, page.parent, notificationsEnabled) {} }
+        preview = { SettingsContent(vm, page.parent, notificationsEnabled, onWrapped) {} }
     ) {
-        SettingsContent(vm, page, notificationsEnabled) { route = it.name }
+        SettingsContent(vm, page, notificationsEnabled, onWrapped) { route = it.name }
     }
 }
 
@@ -81,6 +81,7 @@ private enum class Replay(val title: String, val summary: String) {
     vm: AppState,
     page: SettingsPage,
     notificationsEnabled: Boolean,
+    onWrapped: (() -> Unit)? = null,
     navigate: (SettingsPage) -> Unit
 ) {
     val context = LocalContext.current
@@ -127,6 +128,7 @@ private enum class Replay(val title: String, val summary: String) {
                             SettingsRow("Adatforrások kezelése", vm.dataSourceMode.title, onClick = { navigate(SettingsPage.DataSources) })
                             SettingsRow("Offline menetrendek", offlineSummary(), onClick = { navigate(SettingsPage.Offline) })
                             SettingsRow("Kiegészítő funkciók", vm.extraFeaturesSummary, onClick = { navigate(SettingsPage.Extras) })
+                            if (onWrapped != null) SettingsRow(WrappedTitle, "A MÁV-csoport éve számokban", onClick = onWrapped)
                         }
                     }
                     item {
