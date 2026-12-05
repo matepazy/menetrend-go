@@ -98,6 +98,35 @@ class OfflineNetworkTest {
         assertTrue(first.legs.zipWithNext().all { (x, y) -> x.end <= y.start })
     }
 
+    @Test fun townEndpointsRideFromTheFirstAndToTheLastTownStop() {
+        val town = feed("town", mapOf(
+            "routes.txt" to "route_id,route_short_name,route_type\nM1,1,3\n",
+            "calendar.txt" to calendar,
+            "stops.txt" to "stop_id,stop_name,stop_lat,stop_lon\nmA,\"Mór, Alsó\",47.370,18.200\nmB,\"Mór, Belső\",47.372,18.205\n" +
+                "mC,\"Mór, Csóka\",47.374,18.210\nP,Pusztavám,47.430,18.230\n",
+            "trips.txt" to "route_id,service_id,trip_id\nM1,S,out\nM1,S,in\n",
+            "stop_times.txt" to "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n" +
+                "out,08:00:00,08:00:00,mA,1\nout,08:03:00,08:03:00,mB,2\nout,08:06:00,08:06:00,mC,3\nout,08:30:00,08:30:00,P,4\n" +
+                "in,09:00:00,09:00:00,P,1\nin,09:24:00,09:24:00,mC,2\nin,09:27:00,09:27:00,mB,3\nin,09:30:00,09:30:00,mA,4\n",
+        ))
+        val net = OfflineNetwork(listOf(town))
+        val mor = Station("town:mor", "Mór", 47.372, 18.205)
+        val p = Station("P", "Pusztavám", 47.43, 18.23)
+        val out = net.plan(mor, p, LocalDateTime.of(today, java.time.LocalTime.of(7, 50)), arriveBy = false)
+        assertEquals(1, out.count { it.legs.single().tripId == "out" })
+        assertEquals("Mór, Alsó", out.first().legs.single().from.name)
+        assertEquals(OfflineNetwork.epoch(today, 8 * 60), out.first().start)
+        val back = net.plan(p, mor, LocalDateTime.of(today, java.time.LocalTime.of(8, 50)), arriveBy = false)
+        assertEquals("Mór, Alsó", back.first().legs.single().to.name)
+        assertEquals(OfflineNetwork.epoch(today, 9 * 60 + 30), back.first().end)
+        // A later request time boards at the first town stop still reachable.
+        val late = net.plan(mor, p, LocalDateTime.of(today, java.time.LocalTime.of(8, 2)), arriveBy = false)
+        assertEquals("Mór, Belső", late.first().legs.single().from.name)
+        // Arrive-by keeps the first stop too, and alights only as far as the deadline allows.
+        val by = net.plan(p, mor, LocalDateTime.of(today, java.time.LocalTime.of(9, 28)), arriveBy = true)
+        assertEquals("Mór, Belső", by.last().legs.single().to.name)
+    }
+
     @Test fun arriveBySearchKeepsTheLatestJourneyInTime() {
         val journeys = network.plan(a, d, LocalDateTime.of(today, java.time.LocalTime.of(9, 10)), arriveBy = true)
         assertTrue(journeys.isNotEmpty())

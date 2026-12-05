@@ -354,9 +354,10 @@ class OfflineNetwork(val feeds: List<OfflineTimetable>) {
         // Each search returns the fastest journeys from [start]; the next one starts just after the earliest of them.
         // Arrive-by searches forward from six hours earlier and keeps the latest journeys arriving in time.
         var start = if (arriveBy) query - 360 else query
+        val earliest = start
         val deadline = if (arriveBy) query else query + 1440
         for (attempt in 0 until if (arriveBy) 40 else count * 3) {
-            val journeys = raptor(origins, targets, serviceDays, serviceMasks, start, deadline, workspace)
+            val journeys = raptor(origins, targets, serviceDays, serviceMasks, start, deadline, earliest, workspace)
             if (journeys.isEmpty()) break
             journeys.forEach { found.putIfAbsent(it.key, it) }
             start = journeys.minOf { minutes(it.start) } + 1
@@ -414,7 +415,7 @@ class OfflineNetwork(val feeds: List<OfflineTimetable>) {
     }
 
     private fun raptor(origins: Map<Int, Int>, targets: Map<Int, Int>, serviceDays: List<LocalDate>,
-                       serviceMasks: List<LongArray>, start: Int, horizon: Int, workspace: RaptorWorkspace): List<Journey> {
+                       serviceMasks: List<LongArray>, start: Int, horizon: Int, earliest: Int, workspace: RaptorWorkspace): List<Journey> {
         workspace.reset()
         val best = workspace.best
         val bestRound = workspace.bestRound
@@ -493,7 +494,7 @@ class OfflineNetwork(val feeds: List<OfflineTimetable>) {
             }
             if (roundStop >= 0 && roundBest < bestTarget && roundBest <= horizon) {
                 bestTarget = roundBest
-                build(k, roundStop, targets.getValue(roundStop), steps, arrival, origins, serviceDays.first())?.let { results += it }
+                build(k, roundStop, targets.getValue(roundStop), steps, arrival, origins, targets, serviceDays.first(), earliest, horizon)?.let { results += it }
             }
             marked = next
             if (rode.isEmpty()) break
@@ -524,7 +525,7 @@ class OfflineNetwork(val feeds: List<OfflineTimetable>) {
     }
 
     private fun build(k: Int, target: Int, egress: Int, steps: Array<Array<Step?>>, arrival: Array<IntArray>,
-                      origins: Map<Int, Int>, base: LocalDate): Journey? {
+                      origins: Map<Int, Int>, targets: Map<Int, Int>, base: LocalDate, earliest: Int, horizon: Int): Journey? {
         val legs = ArrayList<Leg>()
         var round = k; var g = target
         val endTime = epoch(base, arrival[k][target] + egress)
@@ -541,7 +542,18 @@ class OfflineNetwork(val feeds: List<OfflineTimetable>) {
                     g = step.fromStop
                 }
                 is Step.Ride -> {
-                    legs += leg(step.feed, step.trip, step.board, step.alight, step.day)
+                    // A town endpoint covers several stops of one trip: ride from the first of them and to the last.
+                    val feed = feeds[step.feed]; val p = feed.tripPattern[step.trip]
+                    val offset = (step.day.toEpochDay() - base.toEpochDay()).toInt() * 1440
+                    fun endpoint(i: Int, of: Map<Int, Int>) = of[global(step.feed, feed.patternStop(p, i))] == 0
+                    var board = step.board; var alight = step.alight
+                    if (steps[step.fromRound][step.fromStop] is Step.Start && origins[step.fromStop] == 0)
+                        while (board > 0 && endpoint(board - 1, origins) && feed.canBoard(p, board - 1) &&
+                            offset + feed.departure(step.trip, board - 1) >= earliest) board--
+                    if (legs.isEmpty() && g == target && egress == 0)
+                        while (alight + 1 < feed.patternSize(p) && endpoint(alight + 1, targets) && feed.canAlight(p, alight + 1) &&
+                            offset + feed.arrival(step.trip, alight + 1) <= horizon) alight++
+                    legs += leg(step.feed, step.trip, board, alight, step.day)
                     g = step.fromStop; round = step.fromRound
                 }
             }
