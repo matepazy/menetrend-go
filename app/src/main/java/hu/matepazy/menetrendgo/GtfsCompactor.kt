@@ -19,7 +19,8 @@ fun zipGtfsSource(zip: ZipFile) = GtfsSource { name ->
  *
  * Only trips running inside the window survive, together with the stops, routes and agencies they use.
  * Shapes, fares, transfers and every unused column are dropped; stop_times is streamed and never
- * held as text. [progress] receives 0..1 while the large stop_times file is read. */
+ * held as text. [progress] receives 0..1 while the large stop_times file is read. With a [stopIndex],
+ * stops of independent feeds get MÁVPlusz town prefixes and ids ([StopNaming]). */
 object GtfsCompactor {
     /** Yesterday is kept so trips running past midnight still show this morning. */
     const val PAST_DAYS = 1
@@ -27,7 +28,7 @@ object GtfsCompactor {
 
     fun compact(source: GtfsSource, feedId: String, feedName: String, today: LocalDate,
                 sourceUpdated: Long = 0L, days: Int = WINDOW_DAYS, stopTimesBytes: Long = 0L,
-                progress: (Float) -> Unit = {}): OfflineTimetable {
+                stopIndex: MavStopIndex? = null, progress: (Float) -> Unit = {}): OfflineTimetable {
         val firstDay = today.minusDays(PAST_DAYS.toLong())
         val dayCount = (days + PAST_DAYS + 1).coerceAtMost(63)
         val strings = StringTable()
@@ -222,7 +223,7 @@ object GtfsCompactor {
         fun routes(field: (RouteRow) -> Int) = IntArray(keptRoutes.size) { field(routeRows[keptRoutes[it]]) }
         fun stops(field: (StopRow) -> Int) = IntArray(keptStops.size) { field(stopRows[keptStops[it]]) }
         fun trips(field: (TripRow) -> Int) = IntArray(tripCount) { field(tripRows[outTrips[it].row]) }
-        return OfflineTimetable(
+        val table = OfflineTimetable(
             feedId = feedId, feedName = feedName, firstDay = firstDay, dayCount = dayCount,
             builtAt = System.currentTimeMillis(), sourceUpdated = sourceUpdated,
             agencyName = agencyNames.toIntArray(),
@@ -238,12 +239,13 @@ object GtfsCompactor {
             // Interned last: the arguments above may still add strings.
             strings = strings.toArray(),
         )
+        return if (stopIndex != null) StopNaming.rename(table, stopIndex) else table
     }
 
     fun compact(zip: File, feedId: String, feedName: String, today: LocalDate, sourceUpdated: Long = 0L,
-                progress: (Float) -> Unit = {}): OfflineTimetable = ZipFile(zip).use { file ->
+                stopIndex: MavStopIndex? = null, progress: (Float) -> Unit = {}): OfflineTimetable = ZipFile(zip).use { file ->
         val size = file.entries().asSequence().firstOrNull { it.name.substringAfterLast('/') == "stop_times.txt" }?.size ?: 0L
-        compact(zipGtfsSource(file), feedId, feedName, today, sourceUpdated, stopTimesBytes = size, progress = progress)
+        compact(zipGtfsSource(file), feedId, feedName, today, sourceUpdated, stopTimesBytes = size, stopIndex = stopIndex, progress = progress)
     }
 
     /** Fill blank intermediate times linearly; false when the first or last time is missing or times run backwards. */

@@ -25,16 +25,18 @@ import java.util.concurrent.TimeUnit
 /** A feed compacted onto this device. [lastServiceDay] is the last day with any trip. */
 data class InstalledOfflineFeed(val id: String, val name: String, val group: OfflineFeedGroup, val license: String?,
                                 val bytes: Long, val builtAt: Long, val sourceUpdated: Long, val sourceBytes: Long,
-                                val firstDay: LocalDate, val lastServiceDay: LocalDate, val trips: Int, val stops: Int) {
+                                val firstDay: LocalDate, val lastServiceDay: LocalDate, val trips: Int, val stops: Int,
+                                /** [OfflineSchedules.STOP_NAMING] when it was built; older files are renamed in place on the next launch. */
+                                val naming: Int = 0) {
     fun json(): JSONObject = JSONObject().put("id", id).put("name", name).put("group", group.name).put("license", license ?: "")
         .put("bytes", bytes).put("builtAt", builtAt).put("sourceUpdated", sourceUpdated).put("sourceBytes", sourceBytes)
-        .put("firstDay", firstDay.toString()).put("lastServiceDay", lastServiceDay.toString()).put("trips", trips).put("stops", stops)
+        .put("firstDay", firstDay.toString()).put("lastServiceDay", lastServiceDay.toString()).put("trips", trips).put("stops", stops).put("naming", naming)
     companion object {
         fun parse(o: JSONObject) = InstalledOfflineFeed(o.getString("id"), o.getString("name"),
             runCatching { OfflineFeedGroup.valueOf(o.getString("group")) }.getOrDefault(OfflineFeedGroup.City),
             o.optString("license").ifBlank { null }, o.getLong("bytes"), o.getLong("builtAt"), o.optLong("sourceUpdated"),
             o.optLong("sourceBytes"), LocalDate.parse(o.getString("firstDay")), LocalDate.parse(o.getString("lastServiceDay")),
-            o.optInt("trips"), o.optInt("stops"))
+            o.optInt("trips"), o.optInt("stops"), o.optInt("naming"))
     }
 }
 
@@ -77,6 +79,34 @@ object OfflineSchedules {
         autoRefresh = prefs.getBoolean("auto_refresh", true)
         noService += runCatching { JSONArray(prefs.getString("no_service", "[]")).let { a -> (0 until a.length()).map(a::getString) } }.getOrDefault(emptyList())
         queue().forEach { tasks[it.feed.id] = OfflineTask.Queued; if (it.mobile) mobileAllowed += it.feed.id }
+        upgradeStopNames()
+    }
+
+    /** Timetables built before the current [STOP_NAMING] get it once, in place, on the first launch after an
+     * update: no download, no network and nothing for the rider to do. A failed file is rebuilt at the next refresh. */
+    private fun upgradeStopNames() {
+        val outdated = installed.filter { it.naming < STOP_NAMING }
+        if (outdated.isEmpty()) return
+        kotlin.concurrent.thread(name = "offline-stop-names", priority = Thread.MIN_PRIORITY) {
+            val index = mavStops ?: return@thread
+            for (feed in outdated) {
+                if (tasks[feed.id] != null) continue
+                tasks[feed.id] = OfflineTask.Processing(0f)
+                runCatching {
+                    val table = StopNaming.rename(file(feed.id).inputStream().use(OfflineTimetable::read), index)
+                    val temp = File(dir, safeName(feed.id) + ".tmp")
+                    temp.outputStream().use { table.write(it) }
+                    check(temp.renameTo(file(feed.id)) || (file(feed.id).delete() && temp.renameTo(file(feed.id))))
+                    replaceInstalled(feed.id) { it.copy(bytes = file(feed.id).length(), stops = table.stopCount, naming = STOP_NAMING) }
+                }
+                tasks.remove(feed.id)
+            }
+        }
+    }
+
+    @Synchronized private fun replaceInstalled(id: String, change: (InstalledOfflineFeed) -> InstalledOfflineFeed) {
+        installed = installed.map { if (it.id == id) change(it) else it }
+        saveIndex(); network = null
     }
 
     fun chooseAutoRefresh(context: Context, enabled: Boolean) {
@@ -220,12 +250,13 @@ object OfflineSchedules {
         var interrupted = false
         try {
             if (!onlyIfChanged) tasks[feed.id] = OfflineTask.Downloading(0, -1)
-            val (sourceUpdated, sourceBytes) = download(feed, zip, if (onlyIfChanged) previous else null) ?: run {
+            // A file built with older stop naming is rebuilt even when its source is unchanged.
+            val (sourceUpdated, sourceBytes) = download(feed, zip, previous?.takeIf { onlyIfChanged && it.naming >= STOP_NAMING }) ?: run {
                 tasks.remove(feed.id); return@withContext
             }
             check(feed.id !in cancelled) { "Megszakítva." }
             tasks[feed.id] = OfflineTask.Processing(0f)
-            val table = GtfsCompactor.compact(zip, feed.id, feed.name, LocalDate.now(Budapest), sourceUpdated) { fraction ->
+            val table = GtfsCompactor.compact(zip, feed.id, feed.name, LocalDate.now(Budapest), sourceUpdated, mavStops) { fraction ->
                 if (feed.id in cancelled) throw CancelledDownload()
                 tasks[feed.id] = OfflineTask.Processing(fraction * .9f)
             }
@@ -234,7 +265,7 @@ object OfflineSchedules {
             temp.outputStream().use { table.write(it) }
             check(temp.renameTo(file(feed.id)) || (file(feed.id).delete() && temp.renameTo(file(feed.id)))) { "Nem sikerült menteni a menetrendet." }
             val entry = InstalledOfflineFeed(feed.id, feed.name, feed.group, feed.license, file(feed.id).length(), table.builtAt,
-                sourceUpdated, sourceBytes, table.firstDay, table.lastServiceDay ?: table.lastDay, table.tripCount, table.stopCount)
+                sourceUpdated, sourceBytes, table.firstDay, table.lastServiceDay ?: table.lastDay, table.tripCount, table.stopCount, STOP_NAMING)
             installed = (installed.filterNot { it.id == feed.id } + entry)
             saveIndex(); network = null
             tasks.remove(feed.id)
@@ -264,6 +295,13 @@ object OfflineSchedules {
     }
 
     private class CancelledDownload : Exception()
+
+    /** Raise when [StopNaming] or [MavStopIndex] changes, so installed timetables are rebuilt. */
+    const val STOP_NAMING = 1
+    /** The bundled MÁVPlusz stop index; read once, on the first compaction. */
+    private val mavStops: MavStopIndex? by lazy {
+        runCatching { app.assets.open(MavStopIndex.ASSET).reader(Charsets.UTF_8).use(MavStopIndex::parse) }.getOrNull()
+    }
 
     /** Streams the feed to [zip]; returns (Last-Modified, size), or null when [previous] is still current. */
     private fun download(feed: OfflineFeed, zip: File, previous: InstalledOfflineFeed?): Pair<Long, Long>? {
