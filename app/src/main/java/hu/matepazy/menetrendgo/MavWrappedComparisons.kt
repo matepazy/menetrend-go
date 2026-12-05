@@ -1,5 +1,6 @@
 package hu.matepazy.menetrendgo
 
+import androidx.compose.ui.graphics.Color
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
@@ -30,6 +31,31 @@ internal val MavWrappedSnapshot.railLateTrips get() = railTrips - railBands.firs
 internal val MavWrappedSnapshot.railLatePerDay get() = railLateTrips.toDouble() / calendarDays
 internal val MavWrappedSnapshot.hevLateTrips get() = hevTrips * (100 - hevRate) / 100
 internal val MavWrappedSnapshot.salesMonths get() = months.size + projectedFares.size
+
+/** One tile of the closing overview: a chapter's headline figure in that chapter's colours. */
+internal data class WrappedOverviewTile(val value: String, val caption: String, val ground: Color, val ink: Color, val wide: Boolean = false)
+
+internal val MavWrappedSnapshot.overviewPeriod get() =
+    if (archive?.estimated == true || salesEstimated) "2026 · év végi becsléssel" else period
+
+/** The finale's mosaic and its share image read the same six figures. */
+internal fun MavWrappedSnapshot.overviewTiles(): List<WrappedOverviewTile> {
+    fun tile(chapter: WrappedChapter, value: String, caption: String, wide: Boolean = false) =
+        if (chapter == WrappedChapter.Rail) WrappedOverviewTile(value, caption, WrappedBlue, WrappedInk, wide)
+        else WrappedOverviewTile(value, caption, chapter.palette.ground, chapter.palette.ink, wide)
+    val sales = storyFareSales
+    return listOf(
+        tile(WrappedChapter.Rail, wrappedNumber(railTrips), "vonat indult, ${wrappedPercent(railRate)} pontosan", true),
+        tile(WrappedChapter.DelayYears, "${wrappedNumber(observations.delayYears, 2)} év", "késés a végállomásokon"),
+        tile(WrappedChapter.LineAwards, wrappedPercent(bestLine.rate), "a legpontosabb vonal: ${bestLine.code}"),
+        tile(WrappedChapter.Hev, wrappedPercent(hevRate), "pontos HÉV-menet"),
+        tile(WrappedChapter.Coach, "${wrappedNumber(coachTrips / 1_000_000.0, 1)} millió", "buszjárat, ${wrappedPercent(coachRate)} pontosan"),
+        if (sales != null) tile(WrappedChapter.Passes,
+            if (salesEstimated) "≈ ${wrappedNumber(sales.passes / 1_000_000.0, 1)} millió" else wrappedNumber(sales.passes),
+            "ország- és megyebérlet fogyott", true)
+        else tile(WrappedChapter.Calendar, wrappedPercent(railBestMonth.railRate), "csúcsforma a vasúton: ${railBestMonth.name}", true),
+    )
+}
 
 internal object WrappedQuips {
     fun railPerDay(s: MavWrappedSnapshot) =

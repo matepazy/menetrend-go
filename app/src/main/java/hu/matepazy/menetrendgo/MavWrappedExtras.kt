@@ -177,8 +177,6 @@ private data class WrappedCard(
     val hero: String,
     val facts: List<String>,
     val period: String? = null,
-    val attribution: String? = null,
-    val links: List<String>? = null,
 )
 
 private fun shareCard(snapshot: MavWrappedSnapshot, chapter: WrappedChapter): WrappedCard = when (chapter) {
@@ -210,9 +208,7 @@ private fun shareCard(snapshot: MavWrappedSnapshot, chapter: WrappedChapter): Wr
     WrappedChapter.Archive -> checkNotNull(snapshot.archive).let { archive ->
         WrappedCard("Legalább 15 perc késés", "≈ ${wrappedPercent(archive.late15Rate, 1)}",
             listOf("${wrappedCount(archive.stops, archive.estimated)} vasúti megállási rekord", WrappedQuips.archive(archive)),
-            if (archive.estimated) "${archive.period} · becslés" else archive.period,
-            if (archive.estimated) "Train Archive · MenetrendGO-becslés" else "Train Archive",
-            listOf("$WrappedArchiveSource/${archive.through}"))
+            if (archive.estimated) "${archive.period} · becslés" else archive.period)
     }
     WrappedChapter.Hev -> WrappedCard("HÉV, a csendes győztes", wrappedPercent(snapshot.hevRate),
         listOf("pontos menet", "${wrappedNumber(snapshot.hevTrips)} HÉV-menet a havi riportokban", WrappedQuips.hev(snapshot)))
@@ -247,28 +243,13 @@ private fun shareCard(snapshot: MavWrappedSnapshot, chapter: WrappedChapter): Wr
             "Bérletek teljes áron · ${wrappedBillions(sales.fullPassListValue)} Mrd Ft",
         ))
     }
-    else -> WrappedCard("Végállomás, átszállás nincs", "2026", listOf(
-        "Pontos járatok aránya:",
-        "Vasút   ${wrappedPercent(snapshot.railRate)}",
-        "HÉV     ${wrappedPercent(snapshot.hevRate)}",
-        "VOLÁN   ${wrappedPercent(snapshot.coachRate)}",
-    ))
+    else -> WrappedCard("Végállomás, átszállás nincs", "2026",
+        snapshot.overviewTiles().map { "${it.value} ${it.caption}" }, snapshot.overviewPeriod)
 }
 
 internal suspend fun shareWrappedImage(context: Context, snapshot: MavWrappedSnapshot, chapter: WrappedChapter) {
     val chapterCard = shareCard(snapshot, chapter)
-    val card = if (chapter.requiresSales) {
-        val links = buildList {
-            add(snapshot.officialReport)
-            if (snapshot.salesEstimated) {
-                add("$WrappedMavSource/riportok/2025/11")
-                add("$WrappedMavSource/riportok/2025/12")
-            }
-            if (chapter == WrappedChapter.FareValue) add(WrappedTariffSource)
-        }
-        chapterCard.copy(period = snapshot.salesPeriod, links = links,
-            attribution = if (snapshot.salesEstimated) "MÁV-csoport · MenetrendGO-becslés" else "MÁV-csoport")
-    } else chapterCard
+    val card = if (chapter.requiresSales) chapterCard.copy(period = snapshot.salesPeriod) else chapterCard
     val uri = withContext(Dispatchers.IO) {
         val folder = File(context.cacheDir, "wrapped")
         check(folder.isDirectory || folder.mkdirs())
@@ -286,9 +267,8 @@ internal suspend fun shareWrappedImage(context: Context, snapshot: MavWrappedSna
         appendLine(card.heading)
         appendLine(card.hero)
         card.facts.forEach { appendLine(it) }
-        val links = card.links ?: listOf(snapshot.officialReport,
-            if (chapter == WrappedChapter.FareValue) WrappedTariffSource else WrappedDelaySource)
-        append(links.joinToString("\n"))
+        // Sources stay in Adatok és források and the knowledge base; the post carries the story's address.
+        append("https://$WrappedWebAddress")
     }
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "image/png"
@@ -314,16 +294,24 @@ private fun wrappedShareImage(context: Context, card: WrappedCard, snapshot: Mav
     val display = ResourcesCompat.getFont(context, R.font.wrapped_display) ?: bold
     canvas.drawColor(palette.ground.toArgb())
 
-    fun write(text: String, y: Float, size: Float, type: Typeface, color: Int = ink, draw: Boolean = true): Float {
+    fun write(
+        text: String, y: Float, size: Float, type: Typeface, color: Int = ink, draw: Boolean = true,
+        x: Float = WrappedShareMargin, width: Int = WrappedShareWidth,
+    ): Float {
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = size
             typeface = type
             this.color = color
         }
-        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, WrappedShareWidth)
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).setLineSpacing(0f, 1.08f).build()
-        if (draw) canvas.withTranslation(WrappedShareMargin, y) { layout.draw(this) }
+        if (draw) canvas.withTranslation(x, y) { layout.draw(this) }
         return y + layout.height
+    }
+    /** The largest size up to [max] at which one line of display text fits [width]. */
+    fun fit(text: String, width: Float, max: Float): Float {
+        val measure = TextPaint().apply { textSize = max; typeface = display }
+        return (max * width / measure.measureText(text)).coerceAtMost(max)
     }
     fun label(text: String, x: Float, size: Float, type: Typeface, color: Int, align: Paint.Align = Paint.Align.LEFT) =
         canvas.drawText(text, x, 112f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -333,29 +321,61 @@ private fun wrappedShareImage(context: Context, card: WrappedCard, snapshot: Mav
     label(WrappedTitle, WrappedShareMargin, 30f, bold, ink)
     label(card.period ?: snapshot.period, 1080f - WrappedShareMargin, 28f, regular, muted, Paint.Align.RIGHT)
 
-    // Heading, hero number and facts form one block, centred in the space between the header and the source line.
-    val heroPaint = TextPaint().apply { textSize = 240f; typeface = display }
-    val heroSize = (240f * WrappedShareWidth / heroPaint.measureText(card.hero)).coerceAtMost(240f)
-    fun block(factSize: Float, top: Float, draw: Boolean): Float {
-        val heroTop = write(card.heading, top, 44f, medium, draw = draw) + 28f
-        var y = write(card.hero, heroTop, heroSize, display, accent, draw) + 40f
-        card.facts.forEachIndexed { index, fact ->
-            y = write(fact, y, factSize, regular, if (index == 0) ink else muted, draw) + 14f
+    if (chapter == WrappedChapter.Finale) {
+        // The overview: the story's headline figures as a mosaic of its own colour fields.
+        var y = write("Végállomás", 150f, fit("Végállomás", WrappedShareWidth.toFloat(), 118f), display, accent)
+        y = write("Így utazott (és várt) az ország", y + 6f, 34f, medium) + 32f
+        val rows = buildList<MutableList<WrappedOverviewTile>> {
+            snapshot.overviewTiles().forEach { tile ->
+                val last = lastOrNull()
+                if (!tile.wide && last != null && last.size == 1 && !last[0].wide) last += tile else add(mutableListOf(tile))
+            }
         }
-        return y - 14f - top
+        val gap = 20f
+        val pad = 26f
+        val rowHeight = (1186f - y - gap * (rows.size - 1)) / rows.size
+        val tilePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val displayPaint = TextPaint().apply { textSize = 100f; typeface = display }
+        val displayLine = displayPaint.fontMetrics.let { it.descent - it.ascent }
+        rows.forEachIndexed { r, row ->
+            val top = y + r * (rowHeight + gap)
+            val tileWidth = (WrappedShareWidth - gap * (row.size - 1)) / row.size
+            row.forEachIndexed { c, tile ->
+                val x = WrappedShareMargin + c * (tileWidth + gap)
+                tilePaint.color = tile.ground.toArgb()
+                canvas.drawRoundRect(RectF(x, top, x + tileWidth, top + rowHeight), 28f, 28f, tilePaint)
+                val inner = (tileWidth - 2 * pad).toInt()
+                val tileInk = tile.ink.toArgb()
+                val caption = write(tile.caption, 0f, 26f, medium, tileInk, false, x + pad, inner)
+                val byHeight = (rowHeight - 2 * pad - caption - 2f) * 100f / displayLine
+                val size = minOf(fit(tile.value, inner.toFloat(), if (tile.wide) 140f else 96f), byHeight)
+                write(tile.value, top + pad, size, display, tileInk, true, x + pad, inner + 40)
+                write(tile.caption, top + rowHeight - pad - caption, 26f, medium, tileInk, true, x + pad, inner)
+            }
+        }
+    } else {
+        // Heading, hero number and facts form one block, centred between the header and the footer.
+        val heroSize = fit(card.hero, WrappedShareWidth.toFloat(), 240f)
+        fun block(factSize: Float, top: Float, draw: Boolean): Float {
+            val heroTop = write(card.heading, top, 44f, medium, draw = draw) + 28f
+            var y = write(card.hero, heroTop, heroSize, display, accent, draw) + 40f
+            card.facts.forEachIndexed { index, fact ->
+                y = write(fact, y, factSize, regular, if (index == 0) ink else muted, draw) + 14f
+            }
+            return y - 14f - top
+        }
+        val area = 200f..1170f
+        val factSize = (34 downTo 24).firstOrNull { block(it.toFloat(), 0f, false) <= area.endInclusive - area.start }?.toFloat() ?: 24f
+        val height = block(factSize, 0f, false)
+        block(factSize, (area.start + (area.endInclusive - area.start - height) / 2).coerceAtLeast(area.start), true)
     }
-    val area = 220f..1110f
-    val factSize = (34 downTo 24).firstOrNull { block(it.toFloat(), 0f, false) <= area.endInclusive - area.start }?.toFloat() ?: 24f
-    val height = block(factSize, 0f, false)
-    block(factSize, (area.start + (area.endInclusive - area.start - height) / 2).coerceAtLeast(area.start), true)
 
-    write("Forrás: ${card.attribution ?: "MÁV-csoport · Ferenci Tamás / vonat-keses"} · független összeállítás", 1140f, 22f, regular, muted)
     canvas.drawRect(WrappedShareMargin, 1222f, 1080f - WrappedShareMargin, 1224f, Paint().apply { color = faint })
     drawWrappedFooter(context, canvas, ink, muted, bold, regular)
     return bitmap
 }
 
-/** Quiet MenetrendGO sign-off: app icon and name on the left, website on the right. */
+/** Quiet MenetrendGO sign-off: app icon and name on the left, the story's web address on the right. */
 private fun drawWrappedFooter(context: Context, canvas: AndroidCanvas, ink: Int, muted: Int, bold: Typeface, regular: Typeface) {
     val tile = RectF(WrappedShareMargin, 1252f, WrappedShareMargin + 52f, 1304f)
     val path = Path().apply { addRoundRect(tile, 13f, 13f, Path.Direction.CW) }
@@ -369,7 +389,7 @@ private fun drawWrappedFooter(context: Context, canvas: AndroidCanvas, ink: Int,
     val baseline = tile.centerY() + 10f
     canvas.drawText("MenetrendGO", tile.right + 18f, baseline,
         Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink; textSize = 29f; typeface = bold })
-    canvas.drawText("menetrendgo.hu", 1080f - WrappedShareMargin, baseline,
+    canvas.drawText(WrappedWebAddress, 1080f - WrappedShareMargin, baseline,
         Paint(Paint.ANTI_ALIAS_FLAG).apply { color = muted; textSize = 28f; typeface = regular; textAlign = Paint.Align.RIGHT })
 }
 

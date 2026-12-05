@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
 internal const val WrappedTitle = "MÁV Wrapped 2026"
+internal const val WrappedWebAddress = "menetrendgo.hu/wrapped26"
 internal const val WrappedMavSource = "https://menetrendszeruseg.mavcsoport.hu"
 internal const val WrappedDelaySource = "https://github.com/ferenci-tamas/vonat-keses"
 internal const val WrappedArchiveSource = "https://www.train-archive.eu/providers/hu-mav"

@@ -903,29 +903,59 @@ private fun WrappedFareFigure(label: String, value: String, modifier: Modifier, 
     }
 }
 
+/** The closing overview: the story's headline figures as a mosaic of its own colour fields, ready to share. */
 @Composable
 private fun WrappedFinale(snapshot: MavWrappedSnapshot, reveal: () -> Float) {
     val palette = LocalWrappedPalette.current
-    WrappedDisplayText("Végállomás", Modifier.semantics { heading() }, color = palette.accent, ceiling = 96)
-    WrappedLine("Köszi, hogy végigülted. Átszállás nincs.")
-    Text(snapshot.period, style = MaterialTheme.typography.bodyMedium, color = palette.ink)
-    val rows = listOf(
-        Triple("Vasút", wrappedPercent(snapshot.railRate), WrappedBlue),
-        Triple("HÉV", wrappedPercent(snapshot.hevRate), WrappedChapter.Hev.palette.ground),
-        Triple("VOLÁN", wrappedPercent(snapshot.coachRate), WrappedChapter.Coach.palette.ground),
-    )
-    Column(Modifier.fillMaxWidth()) {
-        rows.forEachIndexed { index, (mode, rate, tone) ->
-            Row(Modifier.fillMaxWidth().graphicsLayer {
-                val stage = (reveal() * 1.25f - index * .10f).coerceIn(0f, 1f)
-                translationX = (if (index % 2 == 0) 28.dp else -28.dp).toPx() * (1f - stage)
-            }.background(tone).padding(horizontal = 15.dp, vertical = 9.dp),
-                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(mode, color = WrappedInk, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
-                Text(rate, color = WrappedInk, style = MaterialTheme.typography.headlineMedium, fontFamily = WrappedDisplay)
+    Column {
+        WrappedDisplayText("Végállomás", Modifier.semantics { heading() }, color = palette.accent, ceiling = 96)
+        WrappedLine("Köszi, hogy végigülted. Átszállás nincs.")
+    }
+    val tiles = snapshot.overviewTiles()
+    val rows = buildList<MutableList<Pair<Int, WrappedOverviewTile>>> {
+        tiles.forEachIndexed { index, tile ->
+            val last = lastOrNull()
+            if (!tile.wide && last != null && last.size == 1 && !last[0].second.wide) last += index to tile
+            else add(mutableListOf(index to tile))
+        }
+    }
+    // Measure the width once here: rows use intrinsic heights, which SubcomposeLayout (BoxWithConstraints) cannot answer.
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val gap = 8.dp
+        val full = maxWidth
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
+            rows.forEach { row ->
+                val tileWidth = (full - gap * (row.size - 1)) / row.size
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    row.forEach { (index, tile) ->
+                        WrappedOverviewCell(tile, index, tileWidth - 24.dp, reveal, Modifier.weight(1f).fillMaxHeight())
+                    }
+                }
             }
         }
     }
-    WrappedLine("Pontos járatok aránya")
+    WrappedPeriod(snapshot.overviewPeriod)
 }
 
+@Composable
+private fun WrappedOverviewCell(tile: WrappedOverviewTile, index: Int, inner: Dp, reveal: () -> Float, modifier: Modifier) {
+    Column(
+        modifier.graphicsLayer {
+            val stage = (reveal() * 1.4f - index * .09f).coerceIn(0f, 1f)
+            alpha = .35f + .65f * stage
+            translationY = 16.dp.toPx() * (1f - stage)
+            scaleX = .96f + .04f * stage
+            scaleY = scaleX
+        }.clip(MaterialTheme.shapes.extraSmall).background(tile.ground).padding(horizontal = 12.dp, vertical = 10.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        val length = tile.value.count { !it.isWhitespace() }.coerceAtLeast(4)
+        val size = (inner.value / (length * .53f + .12f)).coerceIn(22f, if (tile.wide) 48f else 32f)
+        val type = with(LocalDensity.current) { size.dp.toSp() }
+        Text(tile.value, color = tile.ink, fontFamily = WrappedDisplay, fontSize = type, lineHeight = type * .94f,
+            letterSpacing = (-.5).sp, maxLines = 1, softWrap = false)
+        Spacer(Modifier.height(4.dp))
+        Text(tile.caption, color = tile.ink, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+    }
+}
