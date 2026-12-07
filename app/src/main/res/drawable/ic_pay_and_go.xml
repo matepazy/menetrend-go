@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MenetrendGO's own mark for Pay&amp;Go buses: a bank card with its chip and contactless waves.
+     Not an operator or card-scheme logo. Source: the same paths as branding/pay-and-go.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M3.875,10.375h9.25a2,2 0 0,1 2,2v7a2,2 0 0,1 -2,2h-9.25a2,2 0 0,1 -2,-2v-7a2,2 0 0,1 2,-2z"
+        android:strokeColor="#FF000000" android:strokeWidth="1.75" android:fillColor="#00000000" />
+    <path android:fillColor="#FF000000" android:pathData="M4.7,13h2.2a0.7,0.7 0 0,1 0.7,0.7v1.4a0.7,0.7 0 0,1 -0.7,0.7h-2.2a0.7,0.7 0 0,1 -0.7,-0.7v-1.4a0.7,0.7 0 0,1 0.7,-0.7z M4,17.9h6v1.3h-6z" />
+    <path android:pathData="M13.89,7.67A3.6,3.6 0 0,1 16.73,10.51 M14.46,4.72A6.6,6.6 0 0,1 19.68,9.94 M15.03,1.78A9.6,9.6 0 0,1 22.62,9.37"
+        android:strokeColor="#FF000000" android:strokeWidth="1.75" android:strokeLineCap="round" android:fillColor="#00000000" />
+</vector>

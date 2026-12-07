@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -28,7 +29,9 @@ import org.json.JSONObject
  * A missing entry is unknown, never evidence that a facility is unavailable.
  */
 data class MavService(val name: String, val fontCode: Int?, val fontCharSet: String,
-    val fromIndex: Int?, val tillIndex: Int?, val from: String, val till: String) {
+    val fromIndex: Int?, val tillIndex: Int?, val from: String, val till: String,
+    /** The app's own vector for a facility MÁV does not report (Pay&Go), in place of a font glyph. */
+    val icon: Int? = null) {
     val ticketRule: Boolean get() = ticketRulePattern.containsMatchIn(name)
     val section: String get() = when {
         from.isNotBlank() && till.isNotBlank() -> if(from==till) from else "$from – $till"
@@ -63,6 +66,7 @@ enum class AmenityPriority(val pattern: Regex) {
     CountryPass(Regex("országbérlet|ország.?bérlet|országnapijegy|magyarország24")),
     Catering(Regex("büfé|büfékocsi|bisztró|étkezőkocsi|étterem|étkezési|vendéglát|italautomata")),
     Accessibility(Regex("kerekesszék|mozgáskorlátozott|akadályment|emelő|alacsonypadló")),
+    CardPayment(Regex("pay&go")),
     BicycleReservation(Regex("(?=.*kerékpár)(?=.*(?:foglal|helyjegy|kötelező))")),
     Bicycle(Regex("kerékpár|bicikli")),
     Sleeper(Regex("hálókocsi|fekvőhely|hálóhely|kusett")),
@@ -86,12 +90,17 @@ enum class AmenityPriority(val pattern: Regex) {
 }
 
 internal fun departureAmenities(services: List<MavService>): List<MavService> = services
-    .filter {it.glyph!=null && AmenityPriority.of(it)!=null}
+    .filter {(it.glyph!=null || it.icon!=null) && AmenityPriority.of(it)!=null}
     .sortedBy {AmenityPriority.of(it)!!.ordinal}
-    .distinctBy {Triple(AmenityPriority.of(it),it.fontCharSet,it.fontCode)}
+    .distinctBy {listOf(AmenityPriority.of(it),it.fontCharSet,it.fontCode,it.icon)}
     .take(6)
 
 @Composable private fun MavServiceIcon(service: MavService, modifier: Modifier = Modifier) {
+    service.icon?.let {icon ->
+        Box(modifier.widthIn(min=28.dp).height(30.dp),contentAlignment=Alignment.Center) {
+            Icon(painterResource(icon),null,Modifier.size(24.dp),tint=MaterialTheme.colorScheme.onSurface)
+        }
+    }
     service.glyph?.let {glyph ->
         Text(glyph,modifier=modifier.widthIn(min=28.dp).clearAndSetSemantics {},fontFamily=pictogramFont,
             fontSize=24.sp,lineHeight=30.sp,textAlign=TextAlign.Center,color=MaterialTheme.colorScheme.onSurface)
@@ -100,9 +109,9 @@ internal fun departureAmenities(services: List<MavService>): List<MavService> = 
 
 /** A single accessible target keeps the row usable even when its pictograms shrink. */
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun JourneyAmenityIcons(journey: Journey) {
+@Composable fun JourneyAmenityIcons(journey: Journey, services: (Leg) -> List<MavService> = {it.services}) {
     val rules=journey.legs.filterNot {it.walking}.flatMap {leg ->
-        leg.services.map {leg.route to it}
+        services(leg).map {leg.route to it}
     }
     val amenities=departureAmenities(rules.map {it.second})
     if(amenities.isEmpty()) return
@@ -112,7 +121,7 @@ internal fun departureAmenities(services: List<MavService>): List<MavService> = 
         BoxWithConstraints(Modifier.fillMaxWidth().padding(top=AppLayout.CompactGap)
             .heightIn(min=48.dp).clickable(onClickLabel="Szolgáltatások részletei",onClick={
                 selected=amenities.flatMap {service -> rules.filter {
-                    it.second.fontCharSet==service.fontCharSet && it.second.fontCode==service.fontCode &&
+                    it.second.fontCharSet==service.fontCharSet && it.second.fontCode==service.fontCode && it.second.icon==service.icon &&
                         AmenityPriority.of(it.second)==AmenityPriority.of(service)
                 }}
             }).semantics(mergeDescendants=true) {
@@ -125,7 +134,8 @@ internal fun departureAmenities(services: List<MavService>): List<MavService> = 
             Row(verticalAlignment=Alignment.CenterVertically) {
                 amenities.forEach {service ->
                     Box(Modifier.width(slotWidth).height(48.dp),contentAlignment=Alignment.Center) {
-                        Text(service.glyph.orEmpty(),fontFamily=pictogramFont,
+                        service.icon?.let {Icon(painterResource(it),null,Modifier.size(iconSize.dp),tint=MaterialTheme.colorScheme.onSurface)}
+                        if(service.icon==null) Text(service.glyph.orEmpty(),fontFamily=pictogramFont,
                             fontSize=(iconSize/fontScale).sp,lineHeight=(iconSize*1.25f/fontScale).sp,
                             maxLines=1,softWrap=false,modifier=Modifier.clearAndSetSemantics {},
                             color=MaterialTheme.colorScheme.onSurface)

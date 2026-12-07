@@ -72,10 +72,10 @@ import kotlinx.coroutines.withContext
     }
     val term = query.trim()
     val lightCatalog = LightVehicles.catalog
-    // "fényjárművek", "Fény Szili" and the like find the decorated vehicles on enabled layers.
+    // "fényjárművek", "Fény Szili" and the like find the decorated vehicles on enabled layers; "Pay&Go" the card-paying buses.
     val search = remember(vehicles, lightCatalog) {
         val now = java.time.Instant.now()
-        VehicleSearch(vehicles) { vehicle -> lightCatalog.match(vehicle, now)?.let(lightCatalog::searchLabels).orEmpty() }
+        VehicleSearch(vehicles) { vehicle -> lightCatalog.match(vehicle, now)?.let(lightCatalog::searchLabels).orEmpty() + PayAndGo.searchLabels(vehicle) }
     }
     var matches by remember(term, vehicles) { mutableStateOf<List<Vehicle>>(emptyList()) }
     var matching by remember(term, vehicles) { mutableStateOf(term.isNotEmpty()) }

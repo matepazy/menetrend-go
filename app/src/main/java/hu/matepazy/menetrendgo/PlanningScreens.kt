@@ -1115,7 +1115,8 @@ internal const val DeparturePaginationKey = "later-departures"
                     }
                     JourneyEndpoints(journey,departingNow=departingNow && !walkingOnly,leftEarly=leftEarly)
                     Text(listOf(dayLabel(journey.boardingLeg.start),"${journey.serviceMinutes} perc",if(journey.changes==0) "Közvetlen" else "${journey.changes} átszállás",if(journey.offline) "Offline menetrend" else "").filter {it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                    JourneyAmenityIcons(journey)
+                    val cardVehicles=remember(journey,vm.vehicles) {routeVehicles(journey,vm.vehicles,System.currentTimeMillis()).associateBy {it.id}}
+                    JourneyAmenityIcons(journey) {leg -> PayAndGo.services(leg,cardVehicles[leg.tripId]?.registration)}
                 }
             }
             }
@@ -1281,6 +1282,9 @@ internal fun sameJourneyStop(first: Station, second: Station): Boolean =
     val savedJourney=vm.savedJourney(journey)
     var editSaved by rememberSaveable(journey.key) { mutableStateOf(false) }
     val journeyVehicles=routeVehicles(journey,vm.vehicles,System.currentTimeMillis()).associateBy {it.id}
+    // The plate the trip details or the live map report for a leg's vehicle; unknown before it is assigned.
+    fun legRegistration(index: Int, leg: Leg)=legTimes[index]?.vehicle?.registration?.takeIf {it.isNotBlank()}
+        ?: journeyVehicles[leg.tripId]?.registration
     val lightCatalog=LightVehicles.catalog
     JourneyRefreshLayout(refreshKey=journey, onRefresh={
         refreshJourney()
@@ -1351,6 +1355,7 @@ internal fun sameJourneyStop(first: Station, second: Station): Boolean =
                                 val mapVehicle=journeyVehicles[leg.tripId]
                                 lightCatalog.match(leg,mapVehicle)?.let {LightVehicleNote(it,Modifier.padding(top=AppLayout.LabelGap))}
                                 val tripVehicle=legTimes[index]?.vehicle
+                                if(PayAndGo.supports(leg,legRegistration(index,leg))) PayAndGoNote(Modifier.padding(top=AppLayout.LabelGap))
                                 val vehicle=tripVehicle?.takeIf {it.model.isNotBlank()}
                                     ?: mapVehicle?.takeIf {it.modelAndRegistration.isNotBlank()}?.let {JourneyVehicleDetails(it.model,it.registration)}
                                     ?: tripVehicle
@@ -1430,13 +1435,14 @@ internal fun sameJourneyStop(first: Station, second: Station): Boolean =
                 }
             }
         }
-        journey.legs.filter { !it.walking && it.services.isNotEmpty() }.forEach {leg ->
+        journey.legs.mapIndexed {index,leg -> leg to PayAndGo.services(leg,legRegistration(index,leg))}
+            .filter {(leg,services) -> !leg.walking && services.isNotEmpty()}.forEach {(leg,services) ->
             item {
                 GlassSurface(shape=MaterialTheme.shapes.large) {
                     Column(Modifier.fillMaxWidth().padding(AppLayout.PanelPadding),verticalArrangement=Arrangement.spacedBy(AppLayout.ItemGap)) {
                         RouteBadge(leg)
                         DirectionText("${leg.from.name} → ${leg.to.name}",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                        MavServices(leg.services)
+                        MavServices(services)
                     }
                 }
             }
