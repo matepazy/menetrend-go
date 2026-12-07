@@ -10,6 +10,16 @@ User-supplied SVGs received on 2026-11-18. The only drawing change is removing t
 | 710575049 | V43 Szili with coaches | 2255 × 193 |
 | 710575050 | Siemens Desiro | 2280 × 269 |
 
+Fényjármű SVGs received on 2026-12-07, trimmed the same way. They join the rotation only from 1 December to 3 January (`FooterVehicle.festive`, `FESTIVE` in the web footer).
+
+| Source filename prefix | Vehicle | Viewport |
+| --- | --- | --- |
+| 732413958 | `fenyhev`: lit MXA HÉV set | 1850 × 203 |
+| 732413956 | `fenyszili`: lit V43 Szili with coaches | 3265 × 199 |
+| 732413957 | `fenybzmot`: lit Bzmot set | 1720 × 182 |
+
+Their Android renders are lossy WebP (quality 90, alpha quality 100), since lossless renders of the dotted lights are 2–3× larger.
+
 Matching SVGs ship in the web repository under `public/vehicles`. Android uses lossless WebP renders at 372px tall under `app/src/main/res/drawable-nodpi`. FooterVehicle normalizes their proportional widths to the existing 124-unit animation coordinate system. Both the Settings footer and VehicleProgress draw from this shared set.
 
 To regenerate Android images from this repository, run the following in the sibling web checkout, which provides Sharp through Next.js.

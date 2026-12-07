@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import java.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.cos
 
@@ -74,7 +75,7 @@ internal const val KnowledgeBaseUrl = "https://menetrendgo.hu/tudasbazis"
  */
 internal enum class FooterVehicle(
     @DrawableRes val art: Int, val units: Float, val speed: Float, val bob: Float, val period: Float,
-    val rockX: Float = Float.NaN, val puffs: List<Float> = emptyList()
+    val rockX: Float = Float.NaN, val puffs: List<Float> = emptyList(), val festive: Boolean = false
 ) {
     // Website order: trains and buses alternate where the count allows.
     Flirt(R.drawable.footer_flirt, 1500f, 8f, 1.4f, .46f),
@@ -85,10 +86,21 @@ internal enum class FooterVehicle(
         puffs = listOf(460.5f / 269f * 124f, 1819.5f / 269f * 124f)),
     Szergej(R.drawable.footer_szergej, (2345f / 185f * 124f), 8f, 1.3f, .5f),
     Bzmot(R.drawable.footer_bzmot, (1160f / 172f * 124f), 8f, 1.2f, .48f),
-    Szivarvany(R.drawable.footer_szivarvany, (3785f / 199f * 124f), 8f, 1.3f, .5f);
+    Szivarvany(R.drawable.footer_szivarvany, (3785f / 199f * 124f), 8f, 1.3f, .5f),
+    // Fényjárművek: festively lit vehicles that join the rotation only in the Christmas season.
+    FenyHev(R.drawable.footer_fenyhev, (1850f / 203f * 124f), 8f, 1.2f, .46f, festive = true),
+    FenySzili(R.drawable.footer_fenyszili, (3265f / 199f * 124f), 8f, 1.3f, .5f, festive = true),
+    FenyBzmot(R.drawable.footer_fenybzmot, (1720f / 182f * 124f), 8f, 1.2f, .48f, festive = true);
 
     val aspect get() = units / 124f
     val bus get() = !rockX.isNaN()
+
+    companion object {
+        /** The Christmas season, 1 December to 3 January, when the fényjárművek join the rotation. */
+        fun festiveSeason(day: LocalDate) = day.monthValue == 12 || day.monthValue == 1 && day.dayOfMonth <= 3
+        /** The vehicles that take turns on [day]. */
+        fun rotation(day: LocalDate = LocalDate.now()) = entries.filter { !it.festive || festiveSeason(day) }
+    }
 }
 
 private val ExhaustColor = Color(0xFF9AA3AB)
@@ -123,7 +135,7 @@ private val ExhaustColor = Color(0xFF9AA3AB)
             delay(350)
             var last: FooterVehicle? = null
             while (true) {
-                vehicle = (FooterVehicle.entries - setOfNotNull(last)).random().also { last = it }
+                vehicle = (FooterVehicle.rotation() - setOfNotNull(last)).random().also { last = it }
                 val w = heightPx * vehicle.aspect
                 val pps = vehicle.speed * heightPx
                 val start = withFrameNanos { it }

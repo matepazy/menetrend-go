@@ -50,7 +50,7 @@ private val EdgeFade = 16.dp
  * over an empty track, so nothing reads as partial progress.
  */
 @Composable internal fun VehicleProgress(modifier: Modifier = Modifier, progress: Float? = null) {
-    val vehicle = remember { FooterVehicle.entries.random() }
+    val vehicle = remember { FooterVehicle.rotation().random() }
     val motion = remember { ValueAnimator.areAnimatorsEnabled() }
     val resources = LocalResources.current
     val artHeight = with(LocalDensity.current) { (BarHeight - TrackHeight - Headroom).roundToPx() }

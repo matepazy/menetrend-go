@@ -1,0 +1,747 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3265 199" width="3265" height="199">
+  <defs>
+    
+    <filter id="glow-headlight" x="-70%" y="-70%" width="240%" height="240%">
+      <feGaussianBlur stdDeviation="4.2" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="glow-taillight" x="-70%" y="-70%" width="240%" height="240%">
+      <feGaussianBlur stdDeviation="3.8" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="fairy-glow-ice" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="fairy-glow-gold" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    
+    <linearGradient id="win-glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#10141b" />
+      <stop offset="42%" stop-color="#252f3d" />
+      <stop offset="86%" stop-color="#141921" />
+      <stop offset="100%" stop-color="#0a0d12" />
+    </linearGradient>
+    <linearGradient id="win-glass-lit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8cb8e8" />
+      <stop offset="45%" stop-color="#d4e9ff" />
+      <stop offset="100%" stop-color="#6fa1d9" />
+    </linearGradient>
+    <linearGradient id="glass-sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18" />
+      <stop offset="45%" stop-color="#ffffff" stop-opacity="0.03" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.09" />
+    </linearGradient>
+
+    
+    <linearGradient id="szili-roof-grey" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#879099" />
+      <stop offset="50%" stop-color="#a8b1ba" />
+      <stop offset="100%" stop-color="#727a82" />
+    </linearGradient>
+    <linearGradient id="szili-cobalt-blue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#175494" />
+      <stop offset="30%" stop-color="#2168b3" />
+      <stop offset="82%" stop-color="#18528f" />
+      <stop offset="100%" stop-color="#113b69" />
+    </linearGradient>
+    <linearGradient id="szili-chrome-yellow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffd242" />
+      <stop offset="55%" stop-color="#ebb61e" />
+      <stop offset="100%" stop-color="#c49310" />
+    </linearGradient>
+    <linearGradient id="szili-frame-grey" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6c737c" />
+      <stop offset="48%" stop-color="#555b63" />
+      <stop offset="100%" stop-color="#383c40" />
+    </linearGradient>
+
+    
+    <linearGradient id="coach-bluestripe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1d5b8f" />
+      <stop offset="55%" stop-color="#276ea8" />
+      <stop offset="55.1%" stop-color="#e8e5dc" />
+      <stop offset="78%" stop-color="#d4d0c3" />
+      <stop offset="78.1%" stop-color="#194d7a" />
+      <stop offset="100%" stop-color="#113554" />
+    </linearGradient>
+    <linearGradient id="coach-redstripe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1c5f87" />
+      <stop offset="58%" stop-color="#2673a1" />
+      <stop offset="58.1%" stop-color="#d64d33" />
+      <stop offset="76%" stop-color="#b53b24" />
+      <stop offset="76.1%" stop-color="#164d6e" />
+      <stop offset="100%" stop-color="#0e344d" />
+    </linearGradient>
+    <linearGradient id="highroof-top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4c768d" />
+      <stop offset="45%" stop-color="#6b96ad" />
+      <stop offset="85%" stop-color="#466c82" />
+      <stop offset="100%" stop-color="#304d5e" />
+    </linearGradient>
+    <linearGradient id="highroof-body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#205578" />
+      <stop offset="14%" stop-color="#205578" />
+      <stop offset="14.1%" stop-color="#eae3ce" />
+      <stop offset="68%" stop-color="#dcd4bc" />
+      <stop offset="68.1%" stop-color="#215a80" />
+      <stop offset="100%" stop-color="#16405c" />
+    </linearGradient>
+    <linearGradient id="roof-weathered" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4c453f" />
+      <stop offset="45%" stop-color="#6e665f" />
+      <stop offset="85%" stop-color="#878079" />
+      <stop offset="100%" stop-color="#524d49" />
+    </linearGradient>
+    <linearGradient id="side-grime" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#241c16" stop-opacity="0.18" />
+      <stop offset="25%" stop-color="#000000" stop-opacity="0" />
+      <stop offset="78%" stop-color="#241c16" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#14100d" stop-opacity="0.32" />
+    </linearGradient>
+
+    
+    
+    
+    <g id="coach-win-split">
+      <rect x="0" y="0" width="30" height="24" rx="2.5" fill="url(#win-glass)" stroke="#9da4ab" stroke-width="1.3" />
+      <rect x="4" y="15" width="6" height="8" rx="1" fill="#2b3542" opacity="0.65" />
+      <rect x="20" y="15" width="6" height="8" rx="1" fill="#2b3542" opacity="0.65" />
+      <line x1="15" y1="1" x2="15" y2="23" stroke="#3c4652" stroke-width="0.9" opacity="0.5" />
+      <line x1="0.5" y1="8.5" x2="29.5" y2="8.5" stroke="#9da4ab" stroke-width="1.2" />
+      <rect x="13.5" y="7" width="3" height="1.5" fill="#cfd4da" />
+      <rect x="1" y="1" width="28" height="22" rx="2" fill="url(#glass-sheen)" />
+    </g>
+
+    <g id="coach-win-narrow">
+      <rect x="0" y="0" width="18" height="24" rx="2.5" fill="url(#win-glass)" stroke="#9da4ab" stroke-width="1.3" />
+      <line x1="0.5" y1="8.5" x2="17.5" y2="8.5" stroke="#9da4ab" stroke-width="1.2" />
+      <rect x="1" y="1" width="16" height="22" rx="2" fill="url(#glass-sheen)" />
+    </g>
+
+    
+    <g id="grille-narrow">
+      <rect x="0" y="0" width="34" height="27" rx="4" fill="#495058" stroke="#1e2226" stroke-width="1.3" />
+      <rect x="2" y="2" width="30" height="23" rx="2.5" fill="#3a4047" />
+      <g stroke="#22262b" stroke-width="1.1">
+        <line x1="2.5" y1="5" x2="31.5" y2="5" /><line x1="2.5" y1="9" x2="31.5" y2="9" />
+        <line x1="2.5" y1="13" x2="31.5" y2="13" /><line x1="2.5" y1="17" x2="31.5" y2="17" />
+        <line x1="2.5" y1="21" x2="31.5" y2="21" />
+      </g>
+    </g>
+    <g id="grille-medium">
+      <rect x="0" y="0" width="37" height="27" rx="4" fill="#495058" stroke="#1e2226" stroke-width="1.3" />
+      <rect x="2" y="2" width="33" height="23" rx="2.5" fill="#3a4047" />
+      <g stroke="#22262b" stroke-width="1.1">
+        <line x1="2.5" y1="5" x2="34.5" y2="5" /><line x1="2.5" y1="9" x2="34.5" y2="9" />
+        <line x1="2.5" y1="13" x2="34.5" y2="13" /><line x1="2.5" y1="17" x2="34.5" y2="17" />
+        <line x1="2.5" y1="21" x2="34.5" y2="21" />
+      </g>
+    </g>
+    <g id="grille-wide">
+      <rect x="0" y="0" width="48" height="27" rx="4" fill="#495058" stroke="#1e2226" stroke-width="1.3" />
+      <rect x="2" y="2" width="44" height="23" rx="2.5" fill="#3a4047" />
+      <g stroke="#22262b" stroke-width="1.1">
+        <line x1="2.5" y1="5" x2="45.5" y2="5" /><line x1="2.5" y1="9" x2="45.5" y2="9" />
+        <line x1="2.5" y1="13" x2="45.5" y2="13" /><line x1="2.5" y1="17" x2="45.5" y2="17" />
+        <line x1="2.5" y1="21" x2="45.5" y2="21" />
+      </g>
+    </g>
+
+    
+    
+    
+    <g id="wheel">
+      <circle cx="0" cy="0" r="11.5" fill="#1b1e21" stroke="#0c0d0f" stroke-width="1.5" />
+      <circle cx="0" cy="0" r="9.8" fill="none" stroke="#6c737c" stroke-width="0.9" />
+      <circle cx="0" cy="0" r="7.5" fill="#43484f" />
+      <circle cx="0" cy="0" r="5.5" fill="none" stroke="#68707a" stroke-width="0.8" />
+      <circle cx="0" cy="0" r="3.4" fill="#1b1e20" stroke="#757d87" stroke-width="0.7" />
+      <circle cx="0" cy="0" r="1.4" fill="#9ea5ad" />
+    </g>
+
+    <g id="v43-wheel">
+      <circle cx="0" cy="0" r="14" fill="#191c1f" stroke="#0a0b0d" stroke-width="1.5" />
+      <circle cx="0" cy="0" r="12" fill="none" stroke="#858d96" stroke-width="1.1" />
+      <circle cx="0" cy="0" r="9.3" fill="#3a3f46" />
+      <g fill="#1c1f22">
+        <circle cx="-6" cy="0" r="1" /><circle cx="6" cy="0" r="1" />
+        <circle cx="0" cy="-6" r="1" /><circle cx="0" cy="6" r="1" />
+        <circle cx="-4.2" cy="-4.2" r="0.9" /><circle cx="4.2" cy="4.2" r="0.9" />
+        <circle cx="-4.2" cy="4.2" r="0.9" /><circle cx="4.2" cy="-4.2" r="0.9" />
+      </g>
+      <circle cx="0" cy="0" r="4.2" fill="#1e2124" stroke="#6e7680" stroke-width="0.8" />
+      <circle cx="0" cy="0" r="1.6" fill="#a6adb5" />
+    </g>
+
+    <g id="coach-bogie">
+      <use href="#wheel" x="-26" y="12" />
+      <use href="#wheel" x="26" y="12" />
+      <rect x="-39" y="8" width="2.2" height="7.5" rx="0.5" fill="#232527" />
+      <rect x="-15" y="8" width="2.2" height="7.5" rx="0.5" fill="#232527" />
+      <rect x="12.8" y="8" width="2.2" height="7.5" rx="0.5" fill="#232527" />
+      <rect x="36.8" y="8" width="2.2" height="7.5" rx="0.5" fill="#232527" />
+      <path d="M -39,3 L 39,3 L 34,11 L -34,11 Z" fill="#2d3136" stroke="#16181a" stroke-width="1" />
+      <rect x="-36" y="4" width="72" height="2.2" fill="#4f555e" />
+      <rect x="-14" y="2" width="28" height="9" rx="2" fill="#464b52" stroke="#222529" stroke-width="0.8" />
+      <line x1="-11" y1="10" x2="-4" y2="3" stroke="#858c94" stroke-width="1.6" />
+      <line x1="11" y1="10" x2="4" y2="3" stroke="#858c94" stroke-width="1.6" />
+      <g fill="#5c4c42" stroke="#241e1a" stroke-width="0.6">
+        <rect x="-31" y="4" width="6.5" height="7" rx="1" />
+        <rect x="24.5" y="4" width="6.5" height="7" rx="1" />
+      </g>
+      <rect x="-30" y="8" width="8" height="7.5" rx="1.2" fill="#3a3f45" stroke="#16181a" stroke-width="0.7" />
+      <circle cx="-26" cy="12" r="2.2" fill="#636972" />
+      <rect x="22" y="8" width="8" height="7.5" rx="1.2" fill="#3a3f45" stroke="#16181a" stroke-width="0.7" />
+      <circle cx="26" cy="12" r="2.2" fill="#636972" />
+      <rect x="8" y="11" width="9" height="5.5" rx="1.5" fill="#23262b" stroke="#525861" stroke-width="0.6" />
+    </g>
+
+    <g id="v43-bogie">
+      <use href="#v43-wheel" x="-36" y="14" />
+      <use href="#v43-wheel" x="36" y="14" />
+      <rect x="-51" y="9" width="2.6" height="9" rx="0.5" fill="#232527" />
+      <rect x="-23" y="9" width="2.6" height="9" rx="0.5" fill="#232527" />
+      <rect x="20.4" y="9" width="2.6" height="9" rx="0.5" fill="#232527" />
+      <rect x="48.4" y="9" width="2.6" height="9" rx="0.5" fill="#232527" />
+      <path d="M -54,1 L 54,1 L 49,9 L 22,9 L 15,18 L -15,18 L -22,9 L -49,9 Z" fill="#43484f" stroke="#181a1c" stroke-width="1.1" />
+      <rect x="-50" y="2.5" width="100" height="2.8" fill="#686f78" />
+      <g fill="#52433a" stroke="#1c1816" stroke-width="0.5">
+        <rect x="-19" y="2" width="6.5" height="10" rx="1" />
+        <rect x="12.5" y="2" width="6.5" height="10" rx="1" />
+        <rect x="-44" y="4" width="6" height="7.5" rx="0.8" />
+        <rect x="38" y="4" width="6" height="7.5" rx="0.8" />
+      </g>
+      <polygon points="-11,9 11,9 8,19 -8,19" fill="#525861" stroke="#1b1e21" stroke-width="0.9" />
+      <polygon points="0,12 2.2,16 -2.2,16" fill="#e6e8eb" />
+      <line x1="-26" y1="12" x2="-17" y2="3" stroke="#858c94" stroke-width="1.8" />
+      <line x1="26" y1="12" x2="17" y2="3" stroke="#858c94" stroke-width="1.8" />
+      <rect x="-42" y="8" width="12" height="10" rx="1.5" fill="#2c3036" stroke="#141618" stroke-width="0.9" />
+      <circle cx="-36" cy="13" r="3" fill="#585e66" />
+      <rect x="30" y="8" width="12" height="10" rx="1.5" fill="#2c3036" stroke="#141618" stroke-width="0.9" />
+      <circle cx="36" cy="13" r="3" fill="#585e66" />
+      <line x1="-24" y1="10" x2="-21" y2="21" stroke="#202224" stroke-width="1.3" />
+      <line x1="24" y1="10" x2="21" y2="21" stroke="#202224" stroke-width="1.3" />
+      <line x1="-46" y1="6.5" x2="46" y2="6.5" stroke="#8b929c" stroke-width="1.2" />
+    </g>
+
+    <g id="buffer-right">
+      <rect x="0" y="-3.2" width="10" height="6.4" fill="#2c3034" />
+      <rect x="2" y="-4.2" width="3.8" height="8.4" fill="#1c1e21" />
+      <rect x="10" y="-6.8" width="3.4" height="13.6" rx="1" fill="#17191c" />
+    </g>
+    <g id="buffer-left">
+      <rect x="-10" y="-3.2" width="10" height="6.4" fill="#2c3034" />
+      <rect x="-5.8" y="-4.2" width="3.8" height="8.4" fill="#1c1e21" />
+      <rect x="-13.4" y="-6.8" width="3.4" height="13.6" rx="1" fill="#17191c" />
+    </g>
+
+    <g id="gangway">
+      <rect x="-6" y="0" width="12" height="86" fill="#1e2022" />
+      <line x1="-3" y1="0" x2="-3" y2="86" stroke="#0f1012" stroke-width="1.3" />
+      <line x1="0" y1="0" x2="0" y2="86" stroke="#363a40" stroke-width="0.9" />
+      <line x1="3" y1="0" x2="3" y2="86" stroke="#0f1012" stroke-width="1.3" />
+      <rect x="-8.5" y="84" width="17" height="4" fill="#17181a" />
+      <path d="M -7,88 Q 0,99 7,88" fill="none" stroke="#181a1c" stroke-width="1.6" />
+      <path d="M -5,88 Q 0,103 5,88" fill="none" stroke="#2c3036" stroke-width="1.1" />
+    </g>
+
+    <g id="loco-coach-link">
+      <rect x="0" y="-3.2" width="8.5" height="6.4" fill="#3a3d40" />
+      <rect x="8.5" y="-6.8" width="2.6" height="13.6" rx="0.8" fill="#1c1e21" />
+      <rect x="11.4" y="-6.8" width="2.6" height="13.6" rx="0.8" fill="#1c1e21" />
+      <rect x="14" y="-3.2" width="8" height="6.4" fill="#3a3d40" />
+      <path d="M 1,1 L 6.5,1 L 8.5,2.8 L 13.5,2.8 L 15.5,1 L 21,1" fill="none" stroke="#17191c" stroke-width="2.1" />
+      <rect x="8.5" y="1" width="5" height="3.5" rx="0.8" fill="#2d3033" />
+      <line x1="11" y1="4.5" x2="11" y2="9" stroke="#1b1d20" stroke-width="1.3" />
+      <path d="M 2,5 Q 11,17 20,5" fill="none" stroke="#141618" stroke-width="2" />
+      <path d="M 4,6 Q 11,21 18,6" fill="none" stroke="#2c3036" stroke-width="1.4" />
+      <circle cx="4" cy="6" r="1.4" fill="#ebb728" />
+    </g>
+
+    <g id="roof-insulator">
+      <rect x="-2" y="-6" width="4" height="6" rx="0.8" fill="#6e2e1b" stroke="#2e120a" stroke-width="0.5" />
+      <line x1="-2.4" y1="-4.5" x2="2.4" y2="-4.5" stroke="#9e472d" stroke-width="0.7" />
+      <line x1="-2.4" y1="-2.5" x2="2.4" y2="-2.5" stroke="#9e472d" stroke-width="0.7" />
+    </g>
+
+    
+    
+    
+    <g id="bhv-coach-base">
+      <rect x="18" y="99" width="484" height="8" fill="#1b1e21" />
+      <rect x="175" y="102" width="170" height="11" rx="1.5" fill="#25282b" stroke="#16181a" stroke-width="0.8" />
+      <use href="#coach-bogie" x="82" y="105" />
+      <use href="#coach-bogie" x="438" y="105" />
+
+      <path d="M 4,15 Q 7,0 26,0 L 494,0 Q 513,0 516,15 Z" fill="url(#roof-weathered)" />
+      <line x1="22" y1="14" x2="498" y2="14" stroke="#24272b" stroke-width="1" />
+
+      <rect x="0" y="15" width="520" height="84" rx="2" fill="url(#coach-bluestripe)" />
+      <rect x="0" y="15" width="520" height="84" fill="url(#side-grime)" />
+
+      
+      <rect x="8" y="21" width="18" height="75" rx="1.5" fill="#9ea3a8" stroke="#45494d" stroke-width="1" />
+      <rect x="11.5" y="27" width="11" height="23" rx="1.5" fill="url(#win-glass)" />
+      <rect x="494" y="21" width="18" height="75" rx="1.5" fill="#9ea3a8" stroke="#45494d" stroke-width="1" />
+      <rect x="497.5" y="27" width="11" height="23" rx="1.5" fill="url(#win-glass)" />
+
+      
+      <g>
+        <path d="M 241,21 L 279,21 L 279,103 L 241,103 Z" fill="#a2a7ad" stroke="#43474a" stroke-width="1" />
+        <line x1="260" y1="21" x2="260" y2="103" stroke="#3b3e42" stroke-width="1.4" />
+        <rect x="245.5" y="27" width="10.5" height="25" rx="1.5" fill="url(#win-glass)" />
+        <rect x="264" y="27" width="10.5" height="25" rx="1.5" fill="url(#win-glass)" />
+        <rect x="243" y="99" width="34" height="6" fill="#232629" />
+        <line x1="237" y1="45" x2="237" y2="84" stroke="#d4b857" stroke-width="1.5" />
+        <line x1="283" y1="45" x2="283" y2="84" stroke="#d4b857" stroke-width="1.5" />
+      </g>
+
+      
+      <use href="#coach-win-split" x="35" y="27" /><use href="#coach-win-split" x="76" y="27" />
+      <use href="#coach-win-split" x="117" y="27" /><use href="#coach-win-split" x="158" y="27" />
+      <use href="#coach-win-split" x="199" y="27" />
+      <use href="#coach-win-split" x="295" y="27" /><use href="#coach-win-split" x="336" y="27" />
+      <use href="#coach-win-split" x="377" y="27" /><use href="#coach-win-split" x="418" y="27" />
+      <use href="#coach-win-split" x="459" y="27" />
+
+      <rect x="462" y="64" width="24" height="9" rx="1" fill="#e6e4dc" stroke="#525659" stroke-width="0.8" />
+      <rect x="160" y="82" width="56" height="3.5" fill="#e6e4dc" opacity="0.78" />
+      <text x="452" y="36" fill="#e6e4dc" font-family="Arial, sans-serif" font-size="8" font-weight="bold">2</text>
+      <text x="64" y="36" fill="#e6e4dc" font-family="Arial, sans-serif" font-size="8" font-weight="bold">2</text>
+    </g>
+  </defs>
+
+  
+  
+  
+  <g id="coach-5-rear" transform="translate(30, 69.5)">
+    <use href="#buffer-left" x="0" y="94.5" />
+    <path d="M -6,97.5 Q -10,110 -3,112" fill="none" stroke="#1c1e21" stroke-width="2" />
+    <use href="#bhv-coach-base" />
+    
+    <circle cx="2" cy="87" r="4.2" fill="#ff2424" filter="url(#glow-taillight)" />
+    <circle cx="2" cy="87" r="1.8" fill="#ffd6d6" />
+  </g>
+
+  <use href="#gangway" x="556" y="84.5" />
+
+  
+  
+  
+  <g id="coach-4-bdmpee" transform="translate(562, 69.5)">
+    <rect x="18" y="99" width="484" height="8" fill="#1b1e21" />
+    <rect x="155" y="102" width="82" height="12" rx="1.5" fill="#2c3034" stroke="#16181a" stroke-width="0.8" />
+    <rect x="246" y="102" width="64" height="11" rx="1.5" fill="#25292d" stroke="#16181a" stroke-width="0.8" />
+    <rect x="318" y="102" width="48" height="8.5" rx="4" fill="#4f555e" stroke="#1c1e21" stroke-width="0.7" />
+    <use href="#coach-bogie" x="82" y="105" />
+    <use href="#coach-bogie" x="438" y="105" />
+
+    <path d="M 3,15 Q 10,-14 44,-14 L 476,-14 Q 510,-14 517,15 Z" fill="url(#highroof-top)" stroke="#335163" stroke-width="0.9" />
+    <line x1="16" y1="14.5" x2="504" y2="14.5" stroke="#284152" stroke-width="1.1" />
+    <rect x="115" y="-16" width="16" height="2.5" rx="0.8" fill="#3b5e73" />
+    <rect x="252" y="-16" width="16" height="2.5" rx="0.8" fill="#3b5e73" />
+    <rect x="389" y="-16" width="16" height="2.5" rx="0.8" fill="#3b5e73" />
+
+    <rect x="0" y="15" width="520" height="84" rx="2" fill="url(#highroof-body)" />
+    <rect x="0" y="15" width="520" height="84" fill="url(#side-grime)" />
+
+    <rect x="8" y="21" width="20" height="75" rx="1.5" fill="#1a4869" stroke="#0f2c40" stroke-width="1" />
+    <rect x="12" y="26" width="12" height="23" rx="1.5" fill="url(#win-glass)" />
+    <rect x="492" y="21" width="20" height="75" rx="1.5" fill="#1a4869" stroke="#0f2c40" stroke-width="1" />
+    <rect x="496" y="26" width="12" height="23" rx="1.5" fill="url(#win-glass)" />
+
+    <use href="#coach-win-split" x="38" y="26" /><use href="#coach-win-split" x="80" y="26" />
+    <use href="#coach-win-split" x="122" y="26" /><use href="#coach-win-split" x="164" y="26" />
+    <use href="#coach-win-split" x="206" y="26" /><use href="#coach-win-split" x="248" y="26" />
+    <use href="#coach-win-split" x="290" y="26" /><use href="#coach-win-split" x="332" y="26" />
+    <use href="#coach-win-split" x="374" y="26" /><use href="#coach-win-split" x="416" y="26" />
+    <use href="#coach-win-narrow" x="462" y="26" />
+
+    <rect x="220" y="84" width="76" height="3.2" fill="#e6e4dc" opacity="0.82" />
+  </g>
+
+  <use href="#gangway" x="1088" y="84.5" />
+
+  
+  
+  
+  <g id="coach-3-red" transform="translate(1094, 69.5)">
+    <rect x="18" y="99" width="484" height="8" fill="#1b1e21" />
+    <rect x="155" y="102" width="82" height="11.5" rx="1.5" fill="#2a2e33" stroke="#16181a" stroke-width="0.8" />
+    <rect x="248" y="102" width="76" height="11.5" rx="1.5" fill="#2d3136" stroke="#16181a" stroke-width="0.8" />
+    <use href="#coach-bogie" x="82" y="105" />
+    <use href="#coach-bogie" x="438" y="105" />
+
+    <path d="M 4,15 Q 7,0 26,0 L 494,0 Q 513,0 516,15 Z" fill="url(#roof-weathered)" />
+    <g fill="#383430">
+      <rect x="70" y="-3.5" width="14" height="3.5" rx="1" /><rect x="165" y="-3.5" width="14" height="3.5" rx="1" />
+      <rect x="260" y="-3.5" width="14" height="3.5" rx="1" /><rect x="355" y="-3.5" width="14" height="3.5" rx="1" />
+      <rect x="445" y="-3.5" width="14" height="3.5" rx="1" />
+    </g>
+
+    <rect x="0" y="15" width="520" height="84" rx="2" fill="url(#coach-redstripe)" />
+    <rect x="0" y="15" width="520" height="84" fill="url(#side-grime)" />
+
+    <rect x="8" y="21" width="19" height="75" rx="1.5" fill="#8c9299" stroke="#3a3e42" stroke-width="1" />
+    <rect x="11.5" y="27" width="12" height="22" rx="1.5" fill="url(#win-glass)" />
+    <rect x="493" y="21" width="19" height="75" rx="1.5" fill="#8c9299" stroke="#3a3e42" stroke-width="1" />
+    <rect x="496.5" y="27" width="12" height="22" rx="1.5" fill="url(#win-glass)" />
+
+    <use href="#coach-win-narrow" x="35" y="27" /><use href="#coach-win-split" x="62" y="27" />
+    <use href="#coach-win-split" x="100" y="27" /><use href="#coach-win-split" x="138" y="27" />
+    <use href="#coach-win-split" x="176" y="27" /><use href="#coach-win-split" x="214" y="27" />
+    <use href="#coach-win-split" x="252" y="27" /><use href="#coach-win-split" x="290" y="27" />
+    <use href="#coach-win-split" x="328" y="27" /><use href="#coach-win-split" x="366" y="27" />
+    <use href="#coach-win-split" x="404" y="27" /><use href="#coach-win-split" x="442" y="27" />
+    <use href="#coach-win-narrow" x="470" y="27" />
+
+    <text x="55" y="36" fill="#e6e4dc" font-family="Arial, sans-serif" font-size="7.5" font-weight="bold">2</text>
+    <text x="466" y="36" fill="#e6e4dc" font-family="Arial, sans-serif" font-size="7.5" font-weight="bold">2</text>
+    <rect x="220" y="83" width="72" height="3" fill="#e6e4dc" opacity="0.78" />
+  </g>
+
+  <use href="#gangway" x="1620" y="84.5" />
+
+  
+  
+  
+  <g id="coach-2-by" transform="translate(1626, 69.5)">
+    <rect x="18" y="99" width="484" height="8" fill="#1b1e21" />
+    <rect x="160" y="102" width="88" height="11.5" rx="1.5" fill="#2c3034" stroke="#16181a" stroke-width="0.8" />
+    <rect x="260" y="102" width="84" height="11.5" rx="1.5" fill="#25292d" stroke="#16181a" stroke-width="0.8" />
+    <use href="#coach-bogie" x="82" y="105" />
+    <use href="#coach-bogie" x="438" y="105" />
+
+    <path d="M 4,15 Q 7,0 26,0 L 494,0 Q 513,0 516,15 Z" fill="url(#roof-weathered)" />
+    <rect x="0" y="15" width="520" height="84" rx="2" fill="url(#coach-bluestripe)" />
+    <rect x="0" y="15" width="520" height="84" fill="url(#side-grime)" />
+
+    
+    <g>
+      <rect x="122" y="21" width="30" height="77" rx="1.5" fill="#edd174" stroke="#75683a" stroke-width="1" />
+      <line x1="137" y1="21" x2="137" y2="98" stroke="#635831" stroke-width="1.2" />
+      <rect x="126" y="27" width="8.5" height="23" rx="1.5" fill="url(#win-glass)" />
+      <rect x="140" y="27" width="8.5" height="23" rx="1.5" fill="url(#win-glass)" />
+      <rect x="124" y="98" width="26" height="5.5" fill="#26292b" />
+    </g>
+    <g>
+      <rect x="368" y="21" width="30" height="77" rx="1.5" fill="#edd174" stroke="#75683a" stroke-width="1" />
+      <line x1="383" y1="21" x2="383" y2="98" stroke="#635831" stroke-width="1.2" />
+      <rect x="372" y="27" width="8.5" height="23" rx="1.5" fill="url(#win-glass)" />
+      <rect x="386" y="27" width="8.5" height="23" rx="1.5" fill="url(#win-glass)" />
+      <rect x="370" y="98" width="26" height="5.5" fill="#26292b" />
+    </g>
+
+    <use href="#coach-win-narrow" x="12" y="27" /><use href="#coach-win-split" x="40" y="27" /><use href="#coach-win-split" x="80" y="27" />
+    <use href="#coach-win-split" x="164" y="27" /><use href="#coach-win-split" x="204" y="27" /><use href="#coach-win-split" x="244" y="27" />
+    <use href="#coach-win-split" x="284" y="27" /><use href="#coach-win-split" x="324" y="27" />
+    <use href="#coach-win-split" x="410" y="27" /><use href="#coach-win-split" x="450" y="27" /><use href="#coach-win-narrow" x="490" y="27" />
+
+    <rect x="56" y="69" width="34" height="4.2" rx="1" fill="#c79e38" opacity="0.88" />
+    <rect x="225" y="84" width="60" height="3" fill="#e6e4dc" opacity="0.78" />
+  </g>
+
+  <use href="#gangway" x="2152" y="84.5" />
+
+  
+  
+  
+  <g id="coach-1-front" transform="translate(2158, 69.5)">
+    <use href="#bhv-coach-base" />
+  </g>
+
+  
+  <use href="#loco-coach-link" x="2678" y="164" />
+
+  
+  
+  
+  
+  
+  <g id="lead-feny-szili-431-150" transform="translate(2700, 6)">
+    
+    <g id="half-panto-raised-rear" transform="translate(132, 50)">
+      <use href="#roof-insulator" x="-26" y="0" /><use href="#roof-insulator" x="26" y="0" />
+      <rect x="-30" y="-7.5" width="60" height="2.6" rx="1" fill="#b82921" />
+      <rect x="-20" y="-11.5" width="14" height="4" rx="1.5" fill="#3a3f47" stroke="#181a1c" stroke-width="0.6" />
+      <line x1="-12" y1="-7.5" x2="23" y2="-24" stroke="#c93028" stroke-width="2.6" stroke-linecap="round" />
+      <line x1="-6" y1="-7.5" x2="25" y2="-22.5" stroke="#8f1e18" stroke-width="1.2" />
+      <circle cx="23" cy="-24" r="2" fill="#2c3034" />
+      <line x1="23" y1="-24" x2="-13" y2="-40" stroke="#e03c34" stroke-width="2.2" stroke-linecap="round" />
+      <line x1="19" y1="-24" x2="-9" y2="-39.5" stroke="#858c94" stroke-width="1" />
+      <path d="M -26,-38.5 L -22,-41.5 L -4,-41.5 L 0,-38.5" fill="none" stroke="#1e2124" stroke-width="2.3" stroke-linecap="round" />
+      <line x1="-21" y1="-40" x2="-5" y2="-40" stroke="#9ea5ad" stroke-width="1.4" />
+    </g>
+
+    
+    <g id="half-panto-lowered-front" transform="translate(388, 50)">
+      <use href="#roof-insulator" x="-26" y="0" /><use href="#roof-insulator" x="26" y="0" />
+      <rect x="-30" y="-7.5" width="60" height="2.6" rx="1" fill="#b82921" />
+      <rect x="6" y="-11" width="14" height="3.5" rx="1.2" fill="#3a3f47" />
+      <line x1="18" y1="-7.5" x2="-20" y2="-11" stroke="#c93028" stroke-width="2.3" stroke-linecap="round" />
+      <line x1="-20" y1="-11" x2="14" y2="-14.5" stroke="#df3b32" stroke-width="2" stroke-linecap="round" />
+      <path d="M -6,-14 L -1,-16 L 23,-16 L 28,-14" fill="none" stroke="#2c3036" stroke-width="2" />
+    </g>
+
+    
+    <ellipse cx="132" cy="51" rx="34" ry="2.2" fill="#181a1c" opacity="0.34" />
+    <use href="#roof-insulator" x="172" y="50" /><use href="#roof-insulator" x="206" y="50" />
+    <use href="#roof-insulator" x="314" y="50" /><use href="#roof-insulator" x="348" y="50" />
+    <line x1="132" y1="44" x2="388" y2="44" stroke="#c93028" stroke-width="1.6" />
+    <rect x="180" y="39.5" width="18" height="4.8" rx="2" fill="#464b52" stroke="#1c1e21" stroke-width="0.5" />
+    <rect x="322" y="40" width="18" height="4.5" rx="2" fill="#464b52" />
+
+    <rect x="226" y="38.5" width="68" height="11.5" rx="1.5" fill="#4f565e" stroke="#262a2e" stroke-width="1" />
+    <g stroke="#22262b" stroke-width="1.1">
+      <line x1="232" y1="40" x2="232" y2="49" /><line x1="237" y1="40" x2="237" y2="49" />
+      <line x1="242" y1="40" x2="242" y2="49" /><line x1="247" y1="40" x2="247" y2="49" />
+      <line x1="252" y1="40" x2="252" y2="49" /><line x1="257" y1="40" x2="257" y2="49" />
+      <line x1="262" y1="40" x2="262" y2="49" /><line x1="267" y1="40" x2="267" y2="49" />
+      <line x1="272" y1="40" x2="272" y2="49" /><line x1="277" y1="40" x2="277" y2="49" />
+      <line x1="282" y1="40" x2="282" y2="49" /><line x1="287" y1="40" x2="287" y2="49" />
+    </g>
+
+    <path d="M 64,50 L 64,46 L 54,45 L 54,48 L 62,48" fill="#1e2124" />
+    <line x1="78" y1="50" x2="78" y2="39" stroke="#2c3034" stroke-width="1.1" />
+    <path d="M 456,50 L 456,46 L 466,45 L 466,48 L 458,48" fill="#1e2124" />
+    <line x1="442" y1="50" x2="442" y2="39" stroke="#2c3034" stroke-width="1.1" />
+
+    
+    <rect x="204" y="170" width="112" height="11" rx="2.5" fill="#353a42" stroke="#181a1c" stroke-width="0.9" />
+    <g stroke="#5e656e" stroke-width="1">
+      <line x1="212" y1="171.5" x2="212" y2="179.5" /><line x1="218" y1="171.5" x2="218" y2="179.5" />
+      <line x1="224" y1="171.5" x2="224" y2="179.5" /><line x1="230" y1="171.5" x2="230" y2="179.5" />
+      <line x1="236" y1="171.5" x2="236" y2="179.5" /><line x1="242" y1="171.5" x2="242" y2="179.5" />
+      <line x1="248" y1="171.5" x2="248" y2="179.5" /><line x1="254" y1="171.5" x2="254" y2="179.5" />
+    </g>
+    <rect x="266" y="171" width="44" height="9" rx="1" fill="#52575e" stroke="#1c1e21" stroke-width="0.7" />
+    <use href="#v43-bogie" x="114" y="164" />
+    <use href="#v43-bogie" x="406" y="164" />
+    <line x1="442" y1="178" x2="449" y2="166" stroke="#858c94" stroke-width="1.3" />
+    <circle cx="449" cy="166" r="2" fill="#2c2f33" />
+
+    
+    <path d="M 1,123
+             L 519,123
+             L 519,165
+             L 474,165
+             L 468,155
+             L 344,155
+             L 338,171
+             L 182,171
+             L 176,155
+             L 52,155
+             L 46,165
+             L 1,165 Z" fill="url(#szili-frame-grey)" stroke="#2c3034" stroke-width="1" />
+
+    <g stroke="#3a3e42" stroke-width="0.9">
+      <line x1="182" y1="123" x2="182" y2="171" />
+      <line x1="338" y1="123" x2="338" y2="171" />
+    </g>
+    <g fill="#ebb728">
+      <polygon points="182,126 187,126 184.5,130" />
+      <polygon points="338,126 333,126 335.5,130" />
+    </g>
+
+    
+    <ellipse cx="114" cy="133" rx="4.5" ry="2.6" fill="#e6e8eb" stroke="#2c3034" stroke-width="0.6" />
+    <circle cx="114" cy="133" r="1.4" fill="#2c3034" />
+    <ellipse cx="406" cy="133" rx="4.5" ry="2.6" fill="#e6e8eb" stroke="#2c3034" stroke-width="0.6" />
+    <circle cx="406" cy="133" r="1.4" fill="#2c3034" />
+    <text x="260" y="131.5" text-anchor="middle" fill="#e6e8eb" font-family="Arial, sans-serif" font-size="4.4" font-weight="bold" letter-spacing="0.4">EUROFIMA</text>
+    <rect x="218" y="146" width="84" height="2.4" fill="#e6e8eb" opacity="0.78" />
+    <rect x="232" y="150.5" width="56" height="2" fill="#e6e8eb" opacity="0.62" />
+
+    
+    <g stroke="#2c3034" stroke-width="1.2" fill="none">
+      <path d="M 16,165 L 16,174 L 24,174" />
+      <path d="M 55,155 L 55,173 L 67,173 L 67,155" />
+      <line x1="55" y1="164" x2="67" y2="164" stroke="#e6e8eb" stroke-width="1.3" />
+      <line x1="55" y1="173" x2="67" y2="173" stroke="#e6e8eb" stroke-width="1.3" />
+
+      <path d="M 504,165 L 504,174 L 496,174" />
+      <path d="M 453,155 L 453,173 L 465,173 L 465,155" />
+      <line x1="453" y1="164" x2="465" y2="164" stroke="#e6e8eb" stroke-width="1.3" />
+      <line x1="453" y1="173" x2="465" y2="173" stroke="#e6e8eb" stroke-width="1.3" />
+    </g>
+
+    
+    <use href="#buffer-right" x="520" y="158" />
+    <path d="M 520,159 L 526,159 Q 528,162 524,163" fill="none" stroke="#1c1e21" stroke-width="2" />
+    <path d="M 516,162 Q 524,173 518,176" fill="none" stroke="#141618" stroke-width="2" />
+    <path d="M 514,163 Q 520,175 514,177" fill="none" stroke="#2c3036" stroke-width="1.4" />
+
+    
+    <path d="M 1,60
+             C 3,52 10,50 22,50
+             L 498,50
+             C 510,50 517,52 519,60
+             L 519,120
+             L 1,120 Z" fill="url(#szili-cobalt-blue)" stroke="#0f345c" stroke-width="1.1" />
+    <path d="M 1,60 C 3,52 10,50 22,50 L 498,50 C 510,50 517,52 519,60 Z" fill="url(#szili-roof-grey)" />
+    <line x1="1" y1="60" x2="519" y2="60" stroke="#363a40" stroke-width="1.1" />
+
+    
+    <rect x="1" y="51" width="14" height="9" rx="1" fill="#4f565e" stroke="#262a2e" stroke-width="0.8" />
+    <rect x="505" y="51" width="14" height="9" rx="1" fill="#4f565e" stroke="#262a2e" stroke-width="0.8" />
+
+    
+    <rect x="1" y="119.5" width="518" height="3.5" fill="#f2f4f7" />
+
+    
+    <rect x="1.2" y="86.5" width="23" height="33" fill="url(#szili-chrome-yellow)" />
+    <rect x="495.8" y="86.5" width="23" height="33" fill="url(#szili-chrome-yellow)" />
+    <line x1="1.2" y1="86.5" x2="48" y2="86.5" stroke="#f2f4f7" stroke-width="1.4" />
+    <line x1="472" y1="86.5" x2="518.8" y2="86.5" stroke="#f2f4f7" stroke-width="1.4" />
+
+    
+    <g stroke="#113863" stroke-width="0.8" opacity="0.62">
+      <line x1="74" y1="97" x2="446" y2="97" />
+      <line x1="74" y1="101" x2="446" y2="101" />
+      <line x1="74" y1="105" x2="446" y2="105" />
+      <line x1="74" y1="109" x2="446" y2="109" />
+      <line x1="74" y1="113" x2="446" y2="113" />
+    </g>
+
+    
+    <g>
+      <rect x="52" y="61" width="18" height="92" rx="1.2" fill="#185494" stroke="#0e3157" stroke-width="1" />
+      <rect x="55.5" y="65" width="11" height="20" rx="2.5" fill="url(#win-glass)" stroke="#cfd4da" stroke-width="1.2" />
+      <path d="M 55,96 L 55,101 M 55,98.5 L 58,98.5" stroke="#f0f2f5" stroke-width="1.3" />
+      <line x1="49.5" y1="66" x2="49.5" y2="146" stroke="#ffd242" stroke-width="1.4" />
+      <line x1="72.5" y1="66" x2="72.5" y2="146" stroke="#ffd242" stroke-width="1.4" />
+    </g>
+    <g>
+      <rect x="450" y="61" width="18" height="92" rx="1.2" fill="#185494" stroke="#0e3157" stroke-width="1" />
+      <rect x="453.5" y="65" width="11" height="20" rx="2.5" fill="url(#win-glass)" stroke="#cfd4da" stroke-width="1.2" />
+      <path d="M 465,96 L 465,101 M 465,98.5 L 462,98.5" stroke="#f0f2f5" stroke-width="1.3" />
+      <line x1="447.5" y1="66" x2="447.5" y2="146" stroke="#ffd242" stroke-width="1.4" />
+      <line x1="470.5" y1="66" x2="470.5" y2="146" stroke="#ffd242" stroke-width="1.4" />
+    </g>
+
+    
+    <rect x="1.5" y="63" width="15" height="21" rx="1" fill="url(#win-glass)" stroke="#181a1c" stroke-width="1.3" />
+    <rect x="21" y="63" width="26" height="21" rx="2" fill="url(#win-glass)" stroke="#181a1c" stroke-width="1.4" />
+    <line x1="34" y1="63" x2="34" y2="84" stroke="#636972" stroke-width="1.2" />
+    <rect x="17" y="65" width="3" height="12" rx="0.7" fill="#181a1c" />
+
+    <rect x="503.5" y="63" width="15" height="21" rx="1" fill="url(#win-glass)" stroke="#181a1c" stroke-width="1.3" />
+    <rect x="473" y="63" width="26" height="21" rx="2" fill="url(#win-glass)" stroke="#181a1c" stroke-width="1.4" />
+    <line x1="486" y1="63" x2="486" y2="84" stroke="#636972" stroke-width="1.2" />
+    <line x1="513" y1="64" x2="513" y2="82" stroke="#141618" stroke-width="1.3" />
+    <rect x="498" y="65" width="3.2" height="12" rx="0.7" fill="#181a1c" />
+
+    
+    <use href="#grille-narrow" x="80" y="65.5" />
+    <rect x="122" y="65.5" width="32" height="27" rx="4" fill="url(#win-glass)" stroke="#23272c" stroke-width="1.3" />
+    <use href="#grille-wide" x="162" y="65.5" />
+    <use href="#grille-medium" x="220" y="65.5" />
+    <use href="#grille-medium" x="263" y="65.5" />
+    <use href="#grille-wide" x="310" y="65.5" />
+    
+    <rect x="366" y="65.5" width="32" height="27" rx="4" fill="url(#win-glass-lit)" stroke="#23272c" stroke-width="1.3" />
+    <use href="#grille-narrow" x="406" y="65.5" />
+
+    
+    <g text-anchor="middle" fill="#f0f2f5" font-family="Arial, sans-serif" font-weight="bold">
+      <text x="260" y="102.5" font-size="5.6">431 150</text>
+      <text x="260" y="109" font-size="4.2" letter-spacing="0.3">H-START</text>
+    </g>
+
+    
+    
+    
+    
+    <g id="szili-ice-white-lights" filter="url(#fairy-glow-ice)" stroke-linecap="round">
+      
+      <line x1="3" y1="60.5" x2="517" y2="60.5" stroke="#ffffff" stroke-width="2.3" stroke-dasharray="1.8,5.2" />
+      <line x1="6" y1="60.5" x2="514" y2="60.5" stroke="#b3e0ff" stroke-width="1.6" stroke-dasharray="1,10" />
+
+      
+      <line x1="2" y1="61" x2="2" y2="86" stroke="#ffffff" stroke-width="2" stroke-dasharray="1.6,4.8" />
+      <line x1="20" y1="62" x2="20" y2="86" stroke="#d9f0ff" stroke-width="1.8" stroke-dasharray="1.5,5" />
+      <line x1="48" y1="62" x2="48" y2="118" stroke="#ffffff" stroke-width="2" stroke-dasharray="1.6,4.8" />
+      <line x1="72" y1="62" x2="72" y2="118" stroke="#ffffff" stroke-width="2" stroke-dasharray="1.6,4.8" />
+
+      <line x1="448" y1="62" x2="448" y2="118" stroke="#ffffff" stroke-width="2" stroke-dasharray="1.6,4.8" />
+      <line x1="472" y1="62" x2="472" y2="118" stroke="#ffffff" stroke-width="2" stroke-dasharray="1.6,4.8" />
+      <line x1="500" y1="62" x2="500" y2="86" stroke="#d9f0ff" stroke-width="1.8" stroke-dasharray="1.5,5" />
+      <line x1="518" y1="61" x2="518" y2="86" stroke="#ffffff" stroke-width="2" stroke-dasharray="1.6,4.8" />
+
+      
+      <line x1="24" y1="88" x2="46" y2="88" stroke="#ffffff" stroke-width="2" stroke-dasharray="1.5,4.5" />
+      <line x1="25" y1="93" x2="46" y2="93" stroke="#b3e0ff" stroke-width="2" stroke-dasharray="1.5,4.8" />
+      <line x1="24" y1="98" x2="46" y2="98" stroke="#ffffff" stroke-width="2" stroke-dasharray="1.5,4.2" />
+      <line x1="25" y1="103" x2="46" y2="103" stroke="#d9f0ff" stroke-width="2" stroke-dasharray="1.5,4.6" />
+      <line x1="24" y1="108" x2="46" y2="108" stroke="#ffffff" stroke-width="2" stroke-dasharray="1.5,4.4" />
+      <line x1="25" y1="113" x2="46" y2="113" stroke="#b3e0ff" stroke-width="2" stroke-dasharray="1.5,4.8" />
+
+      <line x1="474" y1="88" x2="495" y2="88" stroke="#ffffff" stroke-width="2" stroke-dasharray="1.5,4.5" />
+      <line x1="474" y1="93" x2="495" y2="93" stroke="#b3e0ff" stroke-width="2" stroke-dasharray="1.5,4.8" />
+      <line x1="474" y1="98" x2="495" y2="98" stroke="#ffffff" stroke-width="2" stroke-dasharray="1.5,4.2" />
+      <line x1="474" y1="103" x2="495" y2="103" stroke="#d9f0ff" stroke-width="2" stroke-dasharray="1.5,4.6" />
+      <line x1="474" y1="108" x2="495" y2="108" stroke="#ffffff" stroke-width="2" stroke-dasharray="1.5,4.4" />
+      <line x1="474" y1="113" x2="495" y2="113" stroke="#b3e0ff" stroke-width="2" stroke-dasharray="1.5,4.8" />
+
+      
+      <line x1="118" y1="64" x2="118" y2="93" stroke="#ffffff" stroke-width="2" stroke-dasharray="1.6,4.5" />
+      <line x1="158" y1="64" x2="158" y2="93" stroke="#d9f0ff" stroke-width="2" stroke-dasharray="1.6,4.8" />
+      <line x1="215" y1="64" x2="215" y2="93" stroke="#ffffff" stroke-width="2" stroke-dasharray="1.6,4.5" />
+      <line x1="260" y1="64" x2="260" y2="93" stroke="#b3e0ff" stroke-width="2" stroke-dasharray="1.6,4.8" />
+      <line x1="305" y1="64" x2="305" y2="93" stroke="#ffffff" stroke-width="2" stroke-dasharray="1.6,4.5" />
+      <line x1="362" y1="64" x2="362" y2="93" stroke="#d9f0ff" stroke-width="2" stroke-dasharray="1.6,4.8" />
+      <line x1="402" y1="64" x2="402" y2="93" stroke="#ffffff" stroke-width="2" stroke-dasharray="1.6,4.5" />
+
+      
+      <line x1="74" y1="94.5" x2="446" y2="94.5" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="1.6,4.6" />
+      <line x1="76" y1="98.5" x2="444" y2="98.5" stroke="#ccebff" stroke-width="2.2" stroke-dasharray="1.6,4.4" />
+      <line x1="74" y1="102.5" x2="446" y2="102.5" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="1.6,4.8" />
+      <line x1="76" y1="106.5" x2="444" y2="106.5" stroke="#a6dbff" stroke-width="2.1" stroke-dasharray="1.5,4.5" />
+      <line x1="74" y1="110.5" x2="446" y2="110.5" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="1.6,4.6" />
+      <line x1="76" y1="114.5" x2="444" y2="114.5" stroke="#ccebff" stroke-width="2.2" stroke-dasharray="1.6,4.4" />
+      <line x1="74" y1="118.2" x2="446" y2="118.2" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="1.6,4.8" />
+    </g>
+
+    
+    <g id="szili-gold-nose-lights" filter="url(#fairy-glow-gold)" stroke-linecap="round">
+      
+      <line x1="2" y1="88.5" x2="23" y2="88.5" stroke="#fff5cc" stroke-width="2.1" stroke-dasharray="1.6,4.2" />
+      <line x1="3" y1="93.5" x2="22" y2="93.5" stroke="#ffd24c" stroke-width="2.1" stroke-dasharray="1.6,4" />
+      <line x1="2" y1="98.5" x2="23" y2="98.5" stroke="#fff5cc" stroke-width="2.1" stroke-dasharray="1.6,4.4" />
+      <line x1="3" y1="103.5" x2="22" y2="103.5" stroke="#ffae19" stroke-width="2" stroke-dasharray="1.5,4.1" />
+      <line x1="2" y1="108.5" x2="23" y2="108.5" stroke="#fff5cc" stroke-width="2.1" stroke-dasharray="1.6,4.3" />
+      <line x1="3" y1="113.5" x2="22" y2="113.5" stroke="#ffd24c" stroke-width="2.1" stroke-dasharray="1.6,4" />
+      <line x1="2" y1="118" x2="23" y2="118" stroke="#fff5cc" stroke-width="2" stroke-dasharray="1.5,4.2" />
+
+      
+      <line x1="497" y1="88.5" x2="518" y2="88.5" stroke="#fff5cc" stroke-width="2.1" stroke-dasharray="1.6,4.2" />
+      <line x1="498" y1="93.5" x2="517" y2="93.5" stroke="#ffd24c" stroke-width="2.1" stroke-dasharray="1.6,4" />
+      <line x1="497" y1="98.5" x2="518" y2="98.5" stroke="#fff5cc" stroke-width="2.1" stroke-dasharray="1.6,4.4" />
+      <line x1="498" y1="103.5" x2="517" y2="103.5" stroke="#ffae19" stroke-width="2" stroke-dasharray="1.5,4.1" />
+      <line x1="497" y1="108.5" x2="518" y2="108.5" stroke="#fff5cc" stroke-width="2.1" stroke-dasharray="1.6,4.3" />
+      <line x1="498" y1="113.5" x2="517" y2="113.5" stroke="#ffd24c" stroke-width="2.1" stroke-dasharray="1.6,4" />
+      <line x1="497" y1="118" x2="518" y2="118" stroke="#fff5cc" stroke-width="2" stroke-dasharray="1.5,4.2" />
+    </g>
+
+    
+    <circle cx="518" cy="134" r="4.2" fill="#fffbe0" filter="url(#glow-headlight)" />
+    <circle cx="518" cy="134" r="1.9" fill="#ffffff" />
+    <circle cx="518" cy="56" r="3" fill="#fff7c2" filter="url(#glow-headlight)" />
+  </g>
+</svg>
