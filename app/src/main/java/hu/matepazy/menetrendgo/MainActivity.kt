@@ -101,6 +101,7 @@ class MainActivity : ComponentActivity() {
                     onDismissOfflineSchedulesIntro = if (state.showOfflineSchedulesIntro) state::dismissOfflineSchedulesIntro else null,
                     offlineRequest = offlineRequest) }
             }
+            if (ready) ShakeToReport(state)
             if (ready && !state.showOfflineSchedulesIntro && !state.showDataSourceIntro && !state.showPassesFeatureIntro) {
                 UpdateHost(state.updates)
             }

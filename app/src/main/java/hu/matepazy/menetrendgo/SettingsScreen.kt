@@ -200,6 +200,21 @@ private enum class Replay(val title: String, val summary: String) {
                             }
                         }
                     }
+                    item {
+                        SettingsGroup {
+                            Row(
+                                Modifier.fillMaxWidth().toggleable(vm.shakeToReport, role = Role.Switch, onValueChange = vm::chooseShakeToReport).padding(AppLayout.PanelPadding),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.ItemGap)
+                            ) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
+                                    Text("Rázás hibabejelentéshez", style = MaterialTheme.typography.titleMedium)
+                                    Text("Ha hibát látsz, rázd meg a telefont, és bejelentheted. Előtte mindig rákérdez, így véletlenül nem küldesz semmit.",
+                                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Switch(checked = vm.shakeToReport, onCheckedChange = null)
+                            }
+                        }
+                    }
                 }
                 SettingsPage.Updates -> {
                     item { Column(verticalArrangement = Arrangement.spacedBy(AppLayout.ItemGap)) { UpdateSettings(vm.updates) } }

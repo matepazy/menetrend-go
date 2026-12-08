@@ -56,6 +56,7 @@ internal object ErrorReport {
         .put("navLabels", vm.navLabels)
         .put("autoUpdates", vm.updates.enabled)
         .put("journeyTracking", vm.journeyTrackingBetaEnabled)
+        .put("shakeToReport", vm.shakeToReport)
         .put("developer", vm.developerSettingsUnlocked)
 
     fun device(context: Context) = ReportDevice(context.packageName, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, BuildConfig.BUILD_TYPE,

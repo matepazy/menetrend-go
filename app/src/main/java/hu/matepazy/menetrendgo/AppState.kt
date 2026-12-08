@@ -70,6 +70,9 @@ class AppState(app: Application) : AndroidViewModel(app) {
         savedEnabled = enabled
         prefs.edit().putBoolean("saved_enabled", enabled).apply()
     }
+    // Rázás hibabejelentéshez: an extra that starts enabled; a shake asks before opening the error form.
+    var shakeToReport by mutableStateOf(prefs.getBoolean("shake_to_report", true)); private set
+    fun chooseShakeToReport(enabled: Boolean) { shakeToReport = enabled; prefs.edit().putBoolean("shake_to_report", enabled).apply() }
     // Navigation bar look, edited from the bar's long-press menu or Megjelenés.
     var navLiquid by mutableStateOf(prefs.getBoolean("nav_liquid", true)); private set
     fun chooseNavLiquid(enabled: Boolean) { navLiquid = enabled; prefs.edit().putBoolean("nav_liquid", enabled).apply() }
@@ -77,7 +80,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
     fun chooseNavLabels(enabled: Boolean) { navLabels = enabled; prefs.edit().putBoolean("nav_labels", enabled).apply() }
     /** A Settings sub-page to open next time Settings composes (a SettingsPage name), then cleared. */
     var settingsRequest by mutableStateOf<String?>(null)
-    val activeExtraFeatureCount get() = listOf(savedEnabled, journeyTrackingBetaEnabled, passesEnabled).count { it }
+    val activeExtraFeatureCount get() = listOf(savedEnabled, journeyTrackingBetaEnabled, passesEnabled, shakeToReport).count { it }
     val extraFeaturesSummary get() = if (activeExtraFeatureCount == 0) "Nincs aktív kiegészítő funkció"
         else "$activeExtraFeatureCount funkció bekapcsolva"
     var developerSettingsUnlocked by mutableStateOf(prefs.getBoolean("developer_settings_unlocked", false)); private set
