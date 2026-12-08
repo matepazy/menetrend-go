@@ -26,38 +26,38 @@ class DataSourceIntroTest {
     @After fun cleanUp() { prefs.edit().clear().commit() }
 
     @Test fun freshInstallUsesAggregatedWithoutNoticeEvenAfterRecreation() {
-        assertEquals(DataSourceMode.Aggregated, initializeDataSourcePreferences(prefs, false))
+        initializeDataSourcePreferences(prefs, false)
+        assertEquals("aggregated", prefs.getString("data_source_mode", null))
         assertFalse(prefs.getBoolean("data_source_intro_pending", true))
         initializeDataSourcePreferences(prefs, true)
         assertFalse(prefs.getBoolean("data_source_intro_pending", true))
     }
 
-    @Test fun upgradesWithImplicitOrExplicitOldSourceSwitchOnceAndKeepNoticePending() {
+    @Test fun upgradesFromImplicitOrChosenSingleSwitchOnceWithNotice() {
         for (oldSource in listOf(null, "single")) {
             prefs.edit().clear().also { if (oldSource != null) it.putString("data_source_mode", oldSource) }.commit()
-            assertEquals(DataSourceMode.Aggregated, initializeDataSourcePreferences(prefs, true))
+            initializeDataSourcePreferences(prefs, true)
+            assertEquals("aggregated", prefs.getString("data_source_mode", null))
             assertTrue(prefs.getBoolean("data_source_intro_pending", false))
-            assertEquals(DataSourceMode.Aggregated, initializeDataSourcePreferences(prefs, true))
-            assertTrue(prefs.getBoolean("data_source_intro_pending", false))
-            prefs.edit().putBoolean("data_source_intro_pending", false).putString("data_source_mode", "single").commit()
-            assertEquals(DataSourceMode.Single, initializeDataSourcePreferences(prefs, true))
+            prefs.edit().putBoolean("data_source_intro_pending", false).commit()
+            initializeDataSourcePreferences(prefs, true)
             assertFalse(prefs.getBoolean("data_source_intro_pending", true))
         }
     }
 
     @Test fun existingAggregatedUsersNeedNoNotice() {
         prefs.edit().putString("data_source_mode", "aggregated").commit()
-        assertEquals(DataSourceMode.Aggregated, initializeDataSourcePreferences(prefs, true))
+        initializeDataSourcePreferences(prefs, true)
         assertFalse(prefs.getBoolean("data_source_intro_pending", true))
     }
 
     @Test fun appMigrationShowsDrawerAndDismissalSurvivesRecreation() {
         val appPrefs = app.getSharedPreferences("menetrendgo", 0)
-        val keys = listOf("data_source_mode", "data_source_aggregated_default_applied", "data_source_intro_pending", "passes_feature_intro_pending")
+        val keys = listOf("data_source_mode", "data_source_intro_pending", "passes_feature_intro_pending")
         val original = keys.associateWith { appPrefs.all[it] }
         val store = ViewModelStore()
         try {
-            appPrefs.edit().remove("data_source_aggregated_default_applied").remove("data_source_intro_pending")
+            appPrefs.edit().remove("data_source_intro_pending")
                 .putString("data_source_mode", "single").putBoolean("passes_feature_intro_pending", false).commit()
             val vm = AppState(app).also { store.put("initial", it) }
             assertEquals(DataSourceMode.Aggregated, vm.dataSourceMode)
@@ -68,10 +68,6 @@ class DataSourceIntroTest {
             val restored = AppState(app).also { store.put("restored", it) }
             assertFalse(restored.showDataSourceIntro)
             assertEquals(DataSourceMode.Aggregated, restored.dataSourceMode)
-            compose.runOnIdle { vm.chooseDataSourceMode(DataSourceMode.Single) }
-            val switchedBack = AppState(app).also { store.put("switched-back", it) }
-            assertEquals(DataSourceMode.Single, switchedBack.dataSourceMode)
-            assertFalse(switchedBack.showDataSourceIntro)
         } finally {
             store.clear()
             appPrefs.edit().also { edit ->
@@ -86,22 +82,15 @@ class DataSourceIntroTest {
         }
     }
 
-    @Test fun oldSourceActionIsReachableWithLargeTextAndDarkTheme() {
+    @Test fun noticeIsDismissableWithLargeTextAndDarkTheme() {
         var visible by mutableStateOf(true)
-        var restoredOldSource = false
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.5f)) {
-                MenetrendTheme("dark") {
-                    if (visible) DataSourceIntroSheet(onDismiss = { visible = false }, onRestore = {
-                        restoredOldSource = true
-                        visible = false
-                    })
-                }
+                MenetrendTheme("dark") { if (visible) DataSourceIntroSheet(onDismiss = { visible = false }) }
             }
         }
-        compose.onNodeWithText("Rendben").assertIsDisplayed()
-        compose.onNodeWithText("Vissza a régi adatforrásra").assertIsDisplayed().performClick()
-        compose.runOnIdle { assertTrue(restoredOldSource) }
+        compose.onNodeWithText("Vissza a régi adatforrásra").assertDoesNotExist()
+        compose.onNodeWithText("Rendben").assertIsDisplayed().performClick()
         compose.onNodeWithText("Több élő jármű a térképen").assertDoesNotExist()
     }
 }

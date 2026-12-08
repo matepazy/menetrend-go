@@ -1,28 +1,20 @@
 package hu.matepazy.menetrendgo
 
 import android.content.Context
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -31,7 +23,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
@@ -45,8 +36,8 @@ internal class OfflineCatalogState {
     var confirmDeleteStarter by mutableStateOf(false)
     var forcedWarning by mutableStateOf(false)
     var routesOpen by mutableStateOf(false)
-    var townsOpen by mutableStateOf(false)
-    var extrasOpen by mutableStateOf(false)
+    /** The category whose feeds are open in a sheet. */
+    var category by mutableStateOf<OfflineCategory?>(null)
     val sizes = mutableStateMapOf<String, Long>()
     /** Starts downloads, asking first on mobile data; set by [rememberOfflineCatalog]. */
     var download: (List<OfflineFeed>) -> Unit = {}
@@ -83,8 +74,8 @@ internal class OfflineCatalogState {
             onConfirm = { OfflineStatus.chooseForced(context, true); state.forcedWarning = false })
     }
     if (state.routesOpen) OfflineRoutesSheet(onDismiss = { state.routesOpen = false })
-    if (state.townsOpen) OfflineTownPicker(state, onDismiss = { state.townsOpen = false })
-    // Last, so its dialog opens above the town picker.
+    state.category?.let { OfflineCategorySheet(state, it, onDismiss = { state.category = null }) }
+    // Last, so its dialog opens above the category sheet.
     state.download = rememberOfflineDownloader(state.sizes)
     return state
 }
@@ -139,15 +130,28 @@ private val OfflineTask?.busy get() = this == OfflineTask.Queued || this is Offl
 private fun installedFeed(id: String) = OfflineSchedules.installed.firstOrNull { it.id == id }
 private fun isExtra(feed: OfflineFeed) = feed.id !in OfflineFeedCatalog.STARTER && feed.group != OfflineFeedGroup.City
 
-internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, context: Context, openSources: () -> Unit) {
+/** The three ways the catalog is split on the page; each opens a sheet with its feeds. */
+internal enum class OfflineCategory(val title: String) {
+    Starter("Vonatok és helyközi buszok"), Towns("Városok"), Extras("Hajók, kisvasutak, sikló és libegő");
+
+    fun feeds(catalog: List<OfflineFeed>): List<OfflineFeed> = when (this) {
+        Starter -> OfflineFeedCatalog.STARTER.mapNotNull { id -> catalog.firstOrNull { it.id == id } }
+        Towns -> catalog.filter { it.group == OfflineFeedGroup.City }.sortedWith(compareBy(OfflineFeedCatalog.collator) { it.town })
+        Extras -> catalog.filter(::isExtra)
+    }
+}
+
+/**
+ * Menetrendek: live refresh first, then the offline timetables as one status card, three category rows and their
+ * settings. Per-feed lists live in the category sheets, so the page stays the same length however much is downloaded.
+ */
+internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, context: Context, liveSettings: @Composable () -> Unit = {}, openSources: () -> Unit) {
+    item { SectionHeading("Élő adatok") }
+    item { liveSettings() }
+    item { SectionHeading("Offline menetrendek") }
     item { OfflineIntro() }
     item { AllSchedules(state) }
-    item { SectionHeading("Országos alapcsomag") }
-    item { StarterPack(state, context) }
-    item { SectionHeading("Városok") }
-    item { Towns(state, context) }
-    item { SectionHeading("Továbbiak") }
-    item { Extras(state, context) }
+    item { Categories(state) }
     item {
         SettingsGroup {
             Row(
@@ -161,15 +165,7 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
                 }
                 Switch(checked = OfflineSchedules.autoRefresh, onCheckedChange = null)
             }
-            if (OfflineSchedules.installed.isNotEmpty()) {
-                Divider()
-                SettingsRow("Vonalak menetrendje", onClick = { state.routesOpen = true })
-            }
-        }
-    }
-    item { SettingsGroup { SettingsRow("Források és licencek", "Transitous", external = true, onClick = openSources) } }
-    item {
-        SettingsGroup {
+            Divider()
             // Switching on asks first; switching off is immediate.
             Row(
                 Modifier.fillMaxWidth().toggleable(OfflineStatus.forced, role = Role.Switch,
@@ -186,17 +182,24 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
             }
         }
     }
+    item {
+        SettingsGroup {
+            if (OfflineSchedules.installed.isNotEmpty()) {
+                SettingsRow("Vonalak menetrendje", onClick = { state.routesOpen = true })
+                Divider()
+            }
+            SettingsRow("Források és licencek", "Transitous", external = true, onClick = openSources)
+        }
+    }
 }
 
+/** What these timetables are for, and one notice when any of them runs out soon. */
 @Composable private fun OfflineIntro() {
-    val installed = OfflineSchedules.installed
-    val today = LocalDate.now(Budapest)
-    val expiring = installed.filter { offlineValidity(it.lastServiceDay, today).second }
+    val expiring = OfflineSchedules.installed.count { offlineValidity(it.lastServiceDay, LocalDate.now(Budapest)).second }
     Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
-        Text(if (installed.isEmpty()) "Internet nélkül is tervezhetsz a letöltött menetrendekkel."
-            else "${installed.size} menetrend · ${offlineBytesLabel(OfflineSchedules.totalBytes)}",
-            style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (expiring.isNotEmpty()) NoticeBar("${expiring.size} menetrend hamarosan lejár vagy lejárt. Frissítsd, amikor van internet.")
+        Text("A telefonra letöltött menetrendekkel internet nélkül is tervezhetsz és láthatod az indulásokat. Csak a menetrend szerinti időket mutatják, késéseket nem.",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (expiring > 0) NoticeBar("$expiring menetrend hamarosan lejár vagy lejárt. Frissítsd, amikor van internet.")
     }
 }
 
@@ -270,7 +273,7 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
 
 /**
  * The onboarding's one-tap download of every timetable. It waits for Wi-Fi (asking first on mobile data) and keeps
- * running in the background, so the rider can carry on with the tour; Settings › Offline menetrendek holds the rest.
+ * running in the background, so the rider can carry on with the tour; Settings › Menetrendek holds the rest.
  */
 @Composable internal fun OnboardingAllDownload(modifier: Modifier = Modifier) {
     var catalog by remember { mutableStateOf<List<OfflineFeed>>(emptyList()) }
@@ -368,47 +371,48 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
     }
 }
 
-@Composable private fun Towns(state: OfflineCatalogState, context: Context) {
-    val catalog = state.feeds.orEmpty()
-    // Towns on the phone or on their way to it; everything else is one tap away in the picker.
-    val shown = catalog.filter { it.group == OfflineFeedGroup.City && (installedFeed(it.id) != null || OfflineSchedules.tasks[it.id] != null) }
-        .sortedWith(compareBy(OfflineFeedCatalog.collator) { it.town })
-    val orphans = OfflineSchedules.installed.filter { i -> i.group == OfflineFeedGroup.City && catalog.none { it.id == i.id } }
-    SettingsGroup {
-        shown.forEach { feed -> FeedRow(feed.town, feed.operator, feed.id, state, context); Divider() }
-        orphans.forEach { feed -> FeedRow(feed.name, "", feed.id, state, context); Divider() }
-        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { state.townsOpen = true }.padding(horizontal = 20.dp, vertical = 16.dp).heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Icon(Icons.Outlined.AddCircleOutline, null, tint = MaterialTheme.colorScheme.primary)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.LabelGap)) {
-                Text("Város hozzáadása", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            }
-        }
+/** One line per category: what is on the phone, or the one thing that needs attention. */
+private fun categorySummary(feeds: List<OfflineFeed>): Pair<String, Boolean> {
+    val installed = feeds.mapNotNull { installedFeed(it.id) }
+    val available = feeds.count { it.id !in OfflineSchedules.noService }
+    val busy = feeds.count { OfflineSchedules.tasks[it.id].busy }
+    val failed = feeds.count { OfflineSchedules.tasks[it.id] is OfflineTask.Failed }
+    val expiring = installed.count { offlineValidity(it.lastServiceDay, LocalDate.now(Budapest)).second }
+    return when {
+        busy > 0 -> "Letöltés folyamatban · $busy menetrend" to false
+        failed > 0 -> "$failed menetrend letöltése nem sikerült" to true
+        expiring > 0 -> "$expiring menetrend hamarosan lejár" to true
+        else -> categoryCount(feeds) to false
     }
 }
 
-@Composable private fun Extras(state: OfflineCatalogState, context: Context) {
-    val extras = state.feeds.orEmpty().filter(::isExtra)
-    val downloaded = extras.count { installedFeed(it.id) != null }
-    val rotation by animateFloatAsState(if (state.extrasOpen) 180f else 0f, tween(AppMotion.Reveal), label = "extras")
+/** "54/60 letöltve · 1,2 MB": how much of a category is on the phone. */
+private fun categoryCount(feeds: List<OfflineFeed>): String {
+    val installed = feeds.mapNotNull { installedFeed(it.id) }
+    val available = feeds.count { it.id !in OfflineSchedules.noService }
+    val bytes = offlineBytesLabel(installed.sumOf { it.bytes })
+    return when {
+        installed.isEmpty() -> "Nincs letöltve"
+        installed.size >= available -> "Letöltve · $bytes"
+        else -> "${installed.size}/$available letöltve · $bytes"
+    }
+}
+
+@Composable private fun Categories(state: OfflineCatalogState) {
+    val catalog = state.feeds ?: return
     SettingsGroup {
-        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (state.extrasOpen) "Becsukás" else "Kinyitás") { state.extrasOpen = !state.extrasOpen }
-            .semantics { stateDescription = if (state.extrasOpen) "Kinyitva" else "Becsukva" }
-            .padding(horizontal = 20.dp, vertical = 16.dp).heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.LabelGap)) {
-                Text("Hajók, kisvasutak, sikló és libegő", style = MaterialTheme.typography.titleMedium)
-                if (downloaded > 0) Text("$downloaded letöltve", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(Icons.Outlined.ExpandMore, null, Modifier.rotate(rotation), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        AnimatedVisibility(state.extrasOpen, enter = expandVertically(tween(AppMotion.Reveal)) + fadeIn(tween(AppMotion.Reveal)),
-            exit = shrinkVertically(tween(AppMotion.Dismiss)) + fadeOut(tween(AppMotion.Dismiss))) {
-            Column {
-                extras.forEach { feed ->
-                    Divider()
-                    FeedRow(feed.name, "", feed.id, state, context)
+        OfflineCategory.entries.forEachIndexed { index, category ->
+            if (index > 0) Divider()
+            val (summary, warn) = categorySummary(category.feeds(catalog))
+            Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { state.category = category }
+                .padding(horizontal = 20.dp, vertical = 16.dp).heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.LabelGap)) {
+                    Text(category.title, style = MaterialTheme.typography.titleMedium)
+                    Text(summary, style = MaterialTheme.typography.bodyMedium,
+                        color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -431,11 +435,10 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
                 catalog == null -> VehicleProgress(Modifier.fillMaxWidth())
                 running.isNotEmpty() -> AllProgress(catalog, state.download)
                 missing.isEmpty() && installed.isNotEmpty() -> {
-                    // Expiry is announced once, by the yellow bar above; this row only states what is on the phone.
-                    val (validity, _) = offlineValidity(installed.minOf { it.lastServiceDay }, LocalDate.now(Budapest))
+                    // Expiry is announced by the yellow bar above and the category rows; this only states what is on the phone.
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
                         Icon(Icons.Outlined.CheckCircle, null, Modifier.size(20.dp), tint = scheme.primary)
-                        Text("Letöltve · $validity · ${offlineBytesLabel(OfflineSchedules.totalBytes)}", Modifier.weight(1f),
+                        Text("Letöltve · ${installed.size} menetrend · ${offlineBytesLabel(OfflineSchedules.totalBytes)}", Modifier.weight(1f),
                             style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
                     }
                     if (idle > 0) NoServiceNote(idle)
@@ -453,7 +456,7 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
                         Text(bytes?.let { costLabel(it, wifi = true) } ?: "Méret számítása…",
                             style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                         val failed = missing.count { OfflineSchedules.tasks[it.id] is OfflineTask.Failed }
-                        if (failed > 0) Text("$failed menetrendet nem sikerült letölteni, az okát lent, a sorában látod.",
+                        if (failed > 0) Text("$failed menetrendet nem sikerült letölteni, az okát a kategóriájában látod.",
                             style = MaterialTheme.typography.bodyMedium, color = scheme.error)
                         if (idle > 0) NoServiceNote(idle)
                     }
@@ -501,61 +504,51 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
     }
 }
 
-/** Searchable A–Z list of local transport, one tap to download; the sheet stays open so several towns can be added. */
+/**
+ * One category's feeds, each with the action that fits its state. Towns get a search field and A–Z order; the
+ * national pack keeps its one-tap download of all three. The sheet stays open so several feeds can be handled.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun OfflineTownPicker(state: OfflineCatalogState, onDismiss: () -> Unit) {
+@Composable private fun OfflineCategorySheet(state: OfflineCatalogState, category: OfflineCategory, onDismiss: () -> Unit) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
-    val towns = remember(state.feeds) {
-        state.feeds.orEmpty().filter { it.group == OfflineFeedGroup.City }.sortedWith(compareBy(OfflineFeedCatalog.collator) { it.town })
-    }
+    val catalog = state.feeds.orEmpty()
+    val feeds = remember(catalog, category) { category.feeds(catalog) }
+    // Downloaded towns that Transitous no longer lists can still be deleted.
+    val orphans = if (category == OfflineCategory.Towns)
+        OfflineSchedules.installed.filter { i -> i.group == OfflineFeedGroup.City && catalog.none { it.id == i.id } } else emptyList()
     val wanted = OfflineNetwork.normalizedName(query)
-    val shown = towns.filter { wanted.isEmpty() || OfflineNetwork.normalizedName("${it.town} ${it.operator}").contains(wanted) }
+    val shown = feeds.filter { wanted.isEmpty() || OfflineNetwork.normalizedName("${it.town} ${it.operator} ${it.name}").contains(wanted) }
     AppBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxWidth().heightIn(max = LocalWindowInfo.current.containerDpSize.height * .9f).padding(horizontal = AppLayout.SheetPadding)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Város hozzáadása", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(category.title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, "Bezárás") }
             }
-            Spacer(Modifier.height(AppLayout.CompactGap))
-            OutlinedTextField(query, { query = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(24.dp),
-                label = { Text("Város keresése") }, leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                trailingIcon = if (query.isEmpty()) null else ({ IconButton({ query = "" }) { Icon(Icons.Outlined.Close, "Keresés törlése") } }))
-            Spacer(Modifier.height(AppLayout.CompactGap))
-            LazyColumn(Modifier.weight(1f, fill = false), contentPadding = PaddingValues(bottom = AppLayout.SheetPadding)) {
-                if (towns.isEmpty()) item { VehicleProgress(Modifier.fillMaxWidth()) }
-                else if (shown.isEmpty()) item { Text("Ehhez a városhoz nincs offline menetrend a Transitousban.", Modifier.padding(vertical = AppLayout.ItemGap), style = MaterialTheme.typography.bodyLarge) }
-                items(shown, key = { it.id }) { feed ->
-                    val task = OfflineSchedules.tasks[feed.id]
-                    val installed = installedFeed(feed.id) != null
-                    val busy = task.busy
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                        .clickable(enabled = !installed && !busy, role = Role.Button, onClickLabel = "Letöltés") { state.download(listOf(feed)) }
-                        .semantics { stateDescription = when { installed -> "Letöltve"; busy -> "Letöltés folyamatban"; else -> "Nincs letöltve" } }
-                        .padding(horizontal = 12.dp, vertical = 12.dp).heightIn(min = 48.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.LabelGap)) {
-                            Text(feed.town, style = MaterialTheme.typography.titleMedium)
-                            Text(when {
-                                task is OfflineTask.Failed -> task.message
-                                OfflineSchedules.waitsForWifi(feed.id) -> "Wi-Fi-re vár"
-                                feed.id in OfflineSchedules.noService -> listOf(feed.operator, "A következő 30 napban nincs járata").filter { it.isNotBlank() }.joinToString(" · ")
-                                installed -> listOf(feed.operator, "Letöltve").filter { it.isNotBlank() }.joinToString(" · ")
-                                else -> listOfNotNull(feed.operator.takeIf { it.isNotBlank() }, state.sizes[feed.id]?.let(::offlineBytesLabel)).joinToString(" · ")
-                            }, style = MaterialTheme.typography.bodyMedium,
-                                color = if (task is OfflineTask.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        when {
-                            installed -> Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
-                            busy -> {
-                                val fraction = when (task) {
-                                    is OfflineTask.Processing -> task.fraction
-                                    is OfflineTask.Downloading -> if (task.total > 0) task.read.toFloat() / task.total else 0f
-                                    else -> 0f
-                                }
-                                CircularProgressIndicator(progress = { fraction }, modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
+            Text(categoryCount(feeds), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(AppLayout.RelatedGap))
+            if (category == OfflineCategory.Towns) {
+                OutlinedTextField(query, { query = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(24.dp),
+                    label = { Text("Város keresése") }, leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                    trailingIcon = if (query.isEmpty()) null else ({ IconButton({ query = "" }) { Icon(Icons.Outlined.Close, "Keresés törlése") } }))
+                Spacer(Modifier.height(AppLayout.CompactGap))
+            }
+            LazyColumn(Modifier.weight(1f, fill = false), contentPadding = PaddingValues(bottom = AppLayout.SheetPadding),
+                verticalArrangement = Arrangement.spacedBy(AppLayout.ItemGap)) {
+                when {
+                    catalog.isEmpty() -> item { VehicleProgress(Modifier.fillMaxWidth()) }
+                    category == OfflineCategory.Starter -> item { StarterPack(state, context) }
+                    shown.isEmpty() && orphans.isEmpty() -> item {
+                        Text("Ehhez a városhoz nincs offline menetrend a Transitousban.", Modifier.padding(vertical = AppLayout.ItemGap), style = MaterialTheme.typography.bodyLarge)
+                    }
+                    else -> item {
+                        SettingsGroup {
+                            shown.forEachIndexed { index, feed ->
+                                if (index > 0) Divider()
+                                if (category == OfflineCategory.Towns) FeedRow(feed.town, feed.operator, feed.id, state, context)
+                                else FeedRow(feed.name, "", feed.id, state, context)
                             }
-                            else -> Icon(Icons.Outlined.Download, null, tint = MaterialTheme.colorScheme.primary)
+                            if (wanted.isEmpty()) orphans.forEach { feed -> Divider(); FeedRow(feed.name, "", feed.id, state, context) }
                         }
                     }
                 }

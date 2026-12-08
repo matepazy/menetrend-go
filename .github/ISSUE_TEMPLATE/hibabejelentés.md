@@ -37,7 +37,7 @@ type: Bug
 - [ ] Bérletek és lejárati értesítések
 - [ ] Útkövetés / érkezési riasztás
 - [ ] Járműinfó (flottaadatok, fotók)
-- [ ] Adatforrások (aggregált mód)
+- [ ] Élő járművek (MÁVPlusz és utas.hu)
 - [ ] Önfrissítés
 - [ ] Egyéb:
 
@@ -47,7 +47,6 @@ type: Bug
 - **Telepítés módja:** <!-- GitHub kiadás / saját build -->
 - **Eszköz:** <!-- pl. Samsung Galaxy S23 -->
 - **Android verziója:** <!-- pl. Android 14 -->
-- **Adatforrás mód:** <!-- Egyedi (MÁV) / Aggregált -->
 - **Hálózat:** <!-- Wi-Fi / mobilnet -->
 
 ## Mikor jelentkezik?

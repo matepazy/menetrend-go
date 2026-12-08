@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -40,10 +41,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 
 private enum class SettingsPage(val title: String) {
     Home("Beállítások"), Appearance("Megjelenés"), Notifications("Értesítések"),
-    Updates("Frissítések"), DataSources("Adatforrások kezelése"), Offline("Offline menetrendek"), Extras("Kiegészítő funkciók"), Developer("Fejlesztői beállítások"),
-    Legal("Jogi nyilatkozatok"), OpenSource("Nyílt forráskódú licencek");
+    Schedules("Menetrendek"), Extras("Kiegészítő funkciók"), Developer("Fejlesztői beállítások"),
+    About("Az alkalmazásról"), Updates("Frissítések"), OpenSource("Nyílt forráskódú licencek");
 
-    val parent: SettingsPage get() = if (this == OpenSource) Legal else Home
+    val parent: SettingsPage get() = when (this) {
+        Updates, OpenSource -> About
+        else -> Home
+    }
 }
 
 private enum class Replay(val title: String, val summary: String) {
@@ -108,7 +112,7 @@ private enum class Replay(val title: String, val summary: String) {
             null -> Unit
         }
     }
-    val offlineCatalog = rememberOfflineCatalog(page == SettingsPage.Offline)
+    val offlineCatalog = rememberOfflineCatalog(page == SettingsPage.Schedules)
     val dark = LocalAppDarkTheme.current
     val toolbar = MaterialTheme.colorScheme.surface
     // Each destination owns its scroll position, including the parent in a Back preview.
@@ -126,16 +130,14 @@ private enum class Replay(val title: String, val summary: String) {
                         SettingsGroup {
                             SettingsRow("Megjelenés", themeLabel(vm.theme), onClick = { navigate(SettingsPage.Appearance) })
                             SettingsRow("Értesítések", if (!notificationsEnabled) "Kikapcsolva az Androidban" else if (vm.passesEnabled) "${vm.passReminders.size} / ${PassReminder.entries.size} emlékeztető bekapcsolva" else if (OfflineExpiryNotifications.enabled) "Offline menetrendek lejárata bekapcsolva" else "Android értesítésbeállítások", onClick = { navigate(SettingsPage.Notifications) })
-                            SettingsRow("Frissítések", if (vm.updates.enabled) "Automatikus ellenőrzés bekapcsolva" else "Kézi ellenőrzés", onClick = { navigate(SettingsPage.Updates) })
-                            SettingsRow("Adatforrások kezelése", vm.dataSourceMode.title, onClick = { navigate(SettingsPage.DataSources) })
-                            SettingsRow("Offline menetrendek", offlineSummary(), onClick = { navigate(SettingsPage.Offline) })
+                            SettingsRow(SettingsPage.Schedules.title, offlineSummary(), onClick = { navigate(SettingsPage.Schedules) })
                             SettingsRow("Kiegészítő funkciók", vm.extraFeaturesSummary, onClick = { navigate(SettingsPage.Extras) })
                             if (onWrapped != null) SettingsRow(WrappedTitle, "A MÁV-csoport éve számokban", onClick = onWrapped)
                         }
                     }
                     item {
                         SettingsGroup {
-                            SettingsRow(SettingsPage.Legal.title, onClick = { navigate(SettingsPage.Legal) })
+                            SettingsRow(SettingsPage.About.title, "Verzió ${BuildConfig.VERSION_NAME}", onClick = { navigate(SettingsPage.About) })
                         }
                     }
                     if (vm.developerSettingsUnlocked) item {
@@ -219,31 +221,7 @@ private enum class Replay(val title: String, val summary: String) {
                 SettingsPage.Updates -> {
                     item { Column(verticalArrangement = Arrangement.spacedBy(AppLayout.ItemGap)) { UpdateSettings(vm.updates) } }
                 }
-                SettingsPage.DataSources -> {
-                    item { RapidRefreshSetting(vm.rapidRefresh, vm::chooseRapidRefresh) }
-                    item {
-                        SettingsGroup {
-                            val pill = rememberLiquidSelection(DataSourceMode.entries.indexOf(vm.dataSourceMode), vertical = true)
-                            Column(Modifier.selectableGroup().padding(4.dp).liquidSelectionHost(pill, MaterialTheme.colorScheme.primaryContainer.copy(alpha = .65f), 24.dp, tone = pillGlassTone())) {
-                                DataSourceMode.entries.forEachIndexed { index, mode ->
-                                    Row(
-                                        Modifier.fillMaxWidth().liquidOption(pill, index).clip(RoundedCornerShape(24.dp)).selectable(vm.dataSourceMode == mode, interactionSource = null, indication = null, role = Role.RadioButton, onClick = { vm.chooseDataSourceMode(mode) })
-                                            .padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 48.dp),
-                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
-                                    ) {
-                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Text(mode.title, style = MaterialTheme.typography.bodyLarge)
-                                            Text(mode.summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                        RadioButton(selected = vm.dataSourceMode == mode, onClick = null)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    item { SettingsNote("Az adatforrás az élő térkép járműveire és menetrendjeire vonatkozik. Aggregált módban az utas.hu-n megjelenő járművek menetrendje az utas.hu-ról is betölthető. Az útvonaltervezés és a megállóhelyi indulások adatait a MÁVPlusz adja; ha nem érhető el, a letöltött offline menetrendek veszik át.") }
-                }
-                SettingsPage.Offline -> offlineScheduleItems(offlineCatalog, context) {
+                SettingsPage.Schedules -> offlineScheduleItems(offlineCatalog, context, liveSettings = { RapidRefreshSetting(vm.rapidRefresh, vm::chooseRapidRefresh) }) {
                     openInAppBrowser(context, OfflineFeedCatalog.SOURCES_PAGE, dark, toolbar)
                 }
                 SettingsPage.Appearance -> {
@@ -298,7 +276,13 @@ private enum class Replay(val title: String, val summary: String) {
                     }
                     item { SettingsNote("Az Android energiatakarékossága késleltetheti az értesítéseket.") }
                 }
-                SettingsPage.Legal -> {
+                SettingsPage.About -> {
+                    item {
+                        SettingsGroup {
+                            SettingsRow(SettingsPage.Updates.title, if (vm.updates.enabled) "Automatikus ellenőrzés bekapcsolva" else "Kézi ellenőrzés", onClick = { navigate(SettingsPage.Updates) })
+                        }
+                    }
+                    item { SettingsSectionTitle("Jogi nyilatkozatok") }
                     item {
                         SettingsGroup {
                             LegalDoc.entries.forEach { doc -> SettingsRow(doc.title, doc.summary, onClick = { legalDoc = doc }) }
@@ -427,7 +411,7 @@ private fun themeLabel(value: String) = when (value) {
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Gyors frissítés", style = MaterialTheme.typography.titleMedium)
-                Text("A térképek alapból 30, bekapcsolva 15 másodpercenként frissülnek. Az indulások és az utazás részletei alapból 75, bekapcsolva 30 másodpercenként frissülnek.",
+                Text("A térkép 30 helyett 15, az indulások és az utazások 75 helyett 30 másodpercenként frissülnek.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Switch(checked = enabled, onCheckedChange = null)
@@ -452,6 +436,11 @@ private fun themeLabel(value: String) = when (value) {
         }
         Icon(if (external) Icons.Outlined.OpenInNew else Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+@Composable private fun SettingsSectionTitle(text: String) {
+    Text(text, Modifier.padding(start = 4.dp, end = 4.dp, top = AppLayout.CompactGap).semantics { heading() },
+        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable private fun SettingsNote(text: String) {

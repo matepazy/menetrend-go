@@ -20,7 +20,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
         val info = app.packageManager.getPackageInfo(app.packageName, 0)
         info.lastUpdateTime > info.firstInstallTime
     }.getOrDefault(false)
-    private val initialDataSourceMode = initializeDataSourcePreferences(prefs, existingInstallation)
+    init { initializeDataSourcePreferences(prefs, existingInstallation) }
     val updates = UpdateController(app, viewModelScope)
     private val transit=TransitRepository.shared
     var passGeography by mutableStateOf<PassGeography?>(null); private set
@@ -120,18 +120,12 @@ class AppState(app: Application) : AndroidViewModel(app) {
     ); private set
     val mapRefreshSeconds get() = if (rapidRefresh) 15 else 30
     val journeyRefreshSeconds get() = if (rapidRefresh) 30 else 75
-    var dataSourceMode by mutableStateOf(initialDataSourceMode); private set
+    /** Live map vehicles always merge MÁVPlusz and utas.hu; the mode is no longer a setting. */
+    val dataSourceMode = DataSourceMode.Aggregated
     var showDataSourceIntro by mutableStateOf(prefs.getBoolean("data_source_intro_pending", false)); private set
     fun dismissDataSourceIntro() {
         showDataSourceIntro = false
         prefs.edit().putBoolean("data_source_intro_pending", false).apply()
-    }
-    fun chooseDataSourceMode(mode: DataSourceMode) {
-        if (mode == dataSourceMode) return
-        dataSourceMode = mode
-        prefs.edit().putString("data_source_mode", mode.id).apply()
-        // Switching sources must not keep showing the other mode's vehicles until the next tick.
-        viewModelScope.launch { refreshVehicles(forceRefresh = true) }
     }
     var customMapEnabled by mutableStateOf(prefs.getBoolean("custom_map_enabled", false)); private set
     var mapType by mutableStateOf(MapType.fromId(prefs.getString("map_type", "standard"))); private set

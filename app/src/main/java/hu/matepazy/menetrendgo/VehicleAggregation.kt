@@ -3,10 +3,9 @@ package hu.matepazy.menetrendgo
 import kotlin.math.cos
 import kotlin.math.sqrt
 
-/** Where live vehicle positions come from (Beállítások › Adatforrások kezelése). */
-enum class DataSourceMode(val id: String, val title: String, val summary: String) {
-    Single("single", "Egyforrásos (régi)", "Csak a MÁVPlusz járműadatai. A korábbi, megszokott működés."),
-    Aggregated("aggregated", "Aggregált", "A MÁVPlusz és az utas.hu élő adatai egyesítve. Több jármű, a duplikátumok összevonva.");
+/** Where live vehicle positions come from. The app always uses [Aggregated]; [Single] remains for the repository. */
+enum class DataSourceMode(val id: String) {
+    Single("single"), Aggregated("aggregated");
 
     companion object {
         fun fromId(id: String?): DataSourceMode = entries.firstOrNull { it.id == id } ?: Aggregated

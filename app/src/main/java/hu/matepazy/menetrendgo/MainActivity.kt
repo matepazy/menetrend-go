@@ -343,12 +343,12 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
     val navItems=destinations.map { (index,label) -> label to icons[index] }
     fun openExtras() { returning=false; vm.settingsRequest="Extras"; tab=3; page="search"; selected=null }
     // The offline timetable expiry notification opens Beállítások › Offline menetrendek.
-    LaunchedEffect(offlineRequest) { if(offlineRequest>0) { returning=false; vm.settingsRequest="Offline"; tab=3; page="search"; selected=null } }
+    LaunchedEffect(offlineRequest) { if(offlineRequest>0) { returning=false; vm.settingsRequest="Schedules"; tab=3; page="search"; selected=null } }
     var offlineDrawer by rememberSaveable { mutableStateOf(false) }
     var offlineRoutes by rememberSaveable { mutableStateOf(false) }
     if(offlineDrawer) OfflineModeDrawer(onDismiss={offlineDrawer=false},
         openRoutes={offlineDrawer=false;offlineRoutes=true},
-        openDownloads={offlineDrawer=false;returning=false;vm.settingsRequest="Offline";tab=3;page="search";selected=null})
+        openDownloads={offlineDrawer=false;returning=false;vm.settingsRequest="Schedules";tab=3;page="search";selected=null})
     if(offlineRoutes) OfflineRoutesSheet(onDismiss={offlineRoutes=false})
     // Map Back previews need the destination's navigation and measured insets too.
     @Composable fun NavigationFrame(mapScreen: Boolean, content: @Composable () -> Unit) {
@@ -452,10 +452,7 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
         OfflineSchedulesIntro(onDismissOfflineSchedulesIntro)
         LaunchedEffect(vm) { vm.markOfflineSchedulesIntroPresented() }
     } else if (vm.showDataSourceIntro) {
-        DataSourceIntroSheet(vm::dismissDataSourceIntro) {
-            vm.chooseDataSourceMode(DataSourceMode.Single)
-            vm.dismissDataSourceIntro()
-        }
+        DataSourceIntroSheet(vm::dismissDataSourceIntro)
     } else if (vm.showPassesFeatureIntro && !vm.passesEnabled) {
         PassesFeatureIntroSheet(vm::dismissPassesFeatureIntro) { vm.choosePassesEnabled(true) }
     }
@@ -463,20 +460,19 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun DataSourceIntroSheet(onDismiss: () -> Unit, onRestore: () -> Unit) {
+@Composable internal fun DataSourceIntroSheet(onDismiss: () -> Unit) {
     AppBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().heightIn(max = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * .85f)) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
                 .padding(horizontal = AppLayout.SheetPadding), verticalArrangement = Arrangement.spacedBy(AppLayout.ItemGap)) {
                 PageTitle("Több élő jármű a térképen")
-                Text("A frissítés után az adatforrásod Aggregált módra váltott. A térképen mostantól a MÁVPlusz és az utas.hu egyesített élő járműadatai jelennek meg.",
+                Text("A térképen mostantól a MÁVPlusz és az utas.hu egyesített élő járműadatai jelennek meg: több járművet látsz, a kétszer szereplőket összevonjuk.",
                     style = MaterialTheme.typography.bodyLarge)
-                Text("Ha a korábbi működést szeretnéd, bármikor visszaválthatsz az Egyforrásos (régi) módra a Beállítások → Adatforrások kezelése menüben. Az útvonaltervezés és a menetrendek továbbra is a MÁVPlusz adatait használják.",
+                Text("Az útvonaltervezés és a menetrendek továbbra is a MÁVPlusz adatait használják.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(Modifier.fillMaxWidth().padding(AppLayout.SheetPadding), verticalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
                 MainButton("Rendben", Icons.Outlined.Check, onClick = onDismiss)
-                TextButton(onClick = onRestore, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Vissza a régi adatforrásra") }
             }
         }
     }
