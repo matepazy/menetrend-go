@@ -117,7 +117,7 @@ object VersionUpdater {
         fetchReleases { result ->
             onResult(result.fold(
                 onSuccess = { updateStateForReleases(it, currentVersion, includePrereleases) },
-                onFailure = { UpdateState.Error(it.message ?: "Nem sikerült betölteni a kiadásokat.") },
+                onFailure = { ErrorLog.error("Frissítések", it); UpdateState.Error(it.message ?: "Nem sikerült betölteni a kiadásokat.") },
             ))
         }
     }

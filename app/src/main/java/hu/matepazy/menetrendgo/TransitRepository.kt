@@ -127,6 +127,9 @@ class TransitRepository(
             val utasResult = async { attempt { utasVehicles(force, refreshSeconds) } }
             val m = mavResult.await(); val u = utasResult.await()
             val mavSnapshot = m.getOrNull(); val utasSnapshot = u.getOrNull()
+            // One failing source only shows a notice; keep its cause for the error log.
+            if (utasSnapshot == null) u.exceptionOrNull()?.let { ErrorLog.error("utas.hu járművek", it) }
+            if (mavSnapshot == null && utasSnapshot != null) m.exceptionOrNull()?.let { ErrorLog.error("MÁVPlusz járművek", it) }
             if (mavSnapshot == null && utasSnapshot == null) throw m.exceptionOrNull()!!
             val merged = withContext(Dispatchers.Default) {
                 mergeVehicleSources(mavSnapshot?.first.orEmpty(), utasSnapshot?.first.orEmpty(), clock() / 1000)

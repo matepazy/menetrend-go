@@ -44,7 +44,7 @@ import kotlinx.coroutines.delay
                         ?: client.trip(departure.tripId, departure.serviceDay, forceRefresh = refresh > 0)
                     error = null
                 } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { error = e.message ?: "A járat adatai nem tölthetők be." }
+                catch (e: Exception) { ErrorLog.error("Járat adatai", e); error = e.message ?: "A járat adatai nem tölthetők be." }
                 finally { loading = false }
                 delay(30_000)
             }

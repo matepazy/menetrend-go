@@ -59,7 +59,7 @@ import kotlinx.coroutines.delay
                     updated = System.currentTimeMillis()
                     error = null
                 } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { error = e.message ?: "Az indulások nem tölthetők be." }
+                catch (e: Exception) { ErrorLog.error("Megállói indulások", e); error = e.message ?: "Az indulások nem tölthetők be." }
                 finally { loading = false }
                 delay(30_000)
             }

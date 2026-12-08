@@ -81,7 +81,7 @@ class UpdateController(private val context: Context, private val scope: Coroutin
         VersionUpdater.fetchReleases { result -> scope.launch {
             versionsLoading = false
             result.fold(onSuccess = { versions = VersionUpdater.managedVersions(it, BuildConfig.VERSION_NAME) },
-                onFailure = { versionsError = it.message ?: "Nem sikerült betölteni a verziókat." })
+                onFailure = { ErrorLog.error("Frissítések", it); versionsError = it.message ?: "Nem sikerült betölteni a verziókat." })
         } }
     }
 
@@ -92,7 +92,7 @@ class UpdateController(private val context: Context, private val scope: Coroutin
         VersionUpdater.downloadApk(context, update.downloadUrl,
             onProgress = { progress -> scope.launch { state = UpdateState.Downloading(progress.coerceIn(0f, 1f)) } },
             onCompleted = { file -> scope.launch { state = UpdateState.Completed(file) } },
-            onError = { message -> scope.launch { state = UpdateState.Error(message) } },
+            onError = { message -> ErrorLog.error("Frissítés letöltése", message = message); scope.launch { state = UpdateState.Error(message) } },
             fileName = "menetrendgo-v${update.version.trimStart('v', 'V')}.apk")
     }
 
@@ -101,6 +101,6 @@ class UpdateController(private val context: Context, private val scope: Coroutin
         runCatching {
             if (ApkInstaller.canInstallPackages(context)) ApkInstaller.installApk(context, completed.apkFile)
             else ApkInstaller.requestInstallPermission(context)
-        }.onFailure { state = UpdateState.Error("Nem sikerült megnyitni a telepítőt. Próbáld újra a letöltést.") }
+        }.onFailure { ErrorLog.error("Telepítés", it); state = UpdateState.Error("Nem sikerült megnyitni a telepítőt. Próbáld újra a letöltést.") }
     }
 }

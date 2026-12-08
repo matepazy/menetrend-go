@@ -214,7 +214,7 @@ class StopBoardWidgetJob : JobService() {
                             .putString("departures_$id", org.json.JSONArray(board.take(WidgetDeparturePoolSize).map { it.cacheJson() }).toString()).remove("board_$id")
                             .putLong("updated_$id", System.currentTimeMillis()).putBoolean("error_$id", false).apply()
                     } catch (e: CancellationException) { throw e }
-                    catch (_: Exception) { StopBoardWidget.prefs(this@StopBoardWidgetJob).edit().putBoolean("error_$id", true).apply() }
+                    catch (e: Exception) { ErrorLog.error("Widget frissítése", e); StopBoardWidget.prefs(this@StopBoardWidgetJob).edit().putBoolean("error_$id", true).apply() }
                     StopBoardWidget.render(this@StopBoardWidgetJob, id)
                 }
                 withContext(Dispatchers.Main) {
@@ -288,7 +288,7 @@ class StopBoardWidgetActivity : ComponentActivity() {
         delay(350); loading = true
         try { places = try { client.stations(query) } catch (e: ProviderUnavailable) { client.offlineStations(query).ifEmpty { throw e } } }
         catch (e: CancellationException) { throw e }
-        catch (e: Exception) { error = e.message }
+        catch (e: Exception) { ErrorLog.error("Widget beállítása", e); error = e.message }
         finally { loading = false }
     }
     DisposableEffect(Unit) { onDispose { lookup?.cancel() } }
@@ -307,7 +307,7 @@ class StopBoardWidgetActivity : ComponentActivity() {
                         loading = true; error = null
                         try { stops = client.nearbyStops(place.lat, place.lon, 700) }
                         catch (e: CancellationException) { throw e }
-                        catch (e: Exception) { error = e.message }
+                        catch (e: Exception) { ErrorLog.error("Widget beállítása", e); error = e.message }
                         finally { loading = false }
                     } }
                 }, enabled = !loading, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {

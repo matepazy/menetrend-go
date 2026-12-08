@@ -664,14 +664,14 @@ internal class SwipeAction(val icon: ImageVector, val description: String, val c
                 results=vm.stations(query)
             }
             catch(e: CancellationException){throw e}
-            catch(e: Exception){error=if(results.isEmpty()) e.message ?: "A megállók nem tölthetők be. Próbáld újra." else "Mentett találatok · a frissítés nem sikerült."}
+            catch(e: Exception){ErrorLog.error("Megállókeresés", e);error=if(results.isEmpty()) e.message ?: "A megállók nem tölthetők be. Próbáld újra." else "Mentett találatok · a frissítés nem sikerült."}
             finally {loading=false}
             // Stops always lead; OpenStreetMap places only fill in when no stop name carries every typed word.
             if(query.length>=3 && stopMatchIsWeak(query,results)) {
                 placesLoading=true
                 try {places=vm.places(query)}
                 catch(e: CancellationException){throw e}
-                catch(e: Exception){placeError=e.message ?: "A helyek nem tölthetők be. Próbáld újra."}
+                catch(e: Exception){ErrorLog.error("Helykeresés", e);placeError=e.message ?: "A helyek nem tölthetők be. Próbáld újra."}
                 finally {placesLoading=false;placesSearched=true}
             }
         } else loading=false

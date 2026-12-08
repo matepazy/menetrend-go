@@ -203,7 +203,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
                 val (items,updated)=transit.networkAlerts(force)
                 networkAlerts=items;networkAlertsUpdated=updated;networkAlertsError=null
             } catch(e: CancellationException) {throw e}
-            catch(e: Exception) {networkAlertsError=e.message ?: "A közlemények nem tölthetők be."}
+            catch(e: Exception) {ErrorLog.error("Közlemények", e);networkAlertsError=e.message ?: "A közlemények nem tölthetők be."}
             finally {networkAlertsLoading=false}
         }
     }
@@ -391,7 +391,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
                 } else if (earlier) canLoadEarlier = fresh.isNotEmpty()
                 else canLoadMore = fresh.isNotEmpty()
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { searchError = e.message ?: "Nem sikerült betölteni a járatokat." }
+            catch (e: Exception) { ErrorLog.error("Utazástervezés", e); searchError = e.message ?: "Nem sikerült betölteni a járatokat." }
             finally { searching = false; loadingEarlier = false }
         }
     }
@@ -406,7 +406,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
             vehicleUpdated=snapshot.updatedSeconds
             vehicleError = snapshot.notice
         } catch (e: CancellationException) { throw e }
-        catch (e: Exception) { vehicleError = e.message ?: "Nem sikerült frissíteni a járműveket." }
+        catch (e: Exception) { ErrorLog.error("Járműtérkép", e); vehicleError = e.message ?: "Nem sikerült frissíteni a járműveket." }
         finally { vehiclesLoading = false }
     }
     internal suspend fun refreshDepartures() {
@@ -503,7 +503,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
             detailLoading = true
             try { detail = load() }
             catch (e: CancellationException) { throw e }
-            catch (e: Exception) { detailError = e.message ?: "A menetrend most nem érhető el." }
+            catch (e: Exception) { ErrorLog.error("Járat menetrendje", e); detailError = e.message ?: "A menetrend most nem érhető el." }
             finally { if (detailKey == key) detailLoading = false }
         }
     }

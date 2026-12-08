@@ -283,8 +283,10 @@ object OfflineSchedules {
             else tasks.remove(feed.id)
             throw e
         } catch (e: OutOfMemoryError) {
+            ErrorLog.error("Offline menetrend · ${feed.name}", e)
             tasks[feed.id] = OfflineTask.Failed("Ez a menetrend túl nagy ennek a készüléknek.")
         } catch (e: Exception) {
+            if (feed.id !in cancelled) ErrorLog.error("Offline menetrend · ${feed.name}", e)
             if (feed.id in cancelled) tasks.remove(feed.id)
             else tasks[feed.id] = OfflineTask.Failed(if (e is IOException) "A letöltés nem sikerült. Ellenőrizd az internetkapcsolatot."
                 else e.message ?: "A feldolgozás nem sikerült.")

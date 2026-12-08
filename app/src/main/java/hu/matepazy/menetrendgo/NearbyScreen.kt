@@ -129,7 +129,7 @@ import kotlinx.coroutines.withContext
         kotlinx.coroutines.delay(350)
         try {mapStops=stopClient.nearbyStops(viewport.first,viewport.second,viewport.third)}
         catch(e: kotlinx.coroutines.CancellationException) {throw e}
-        catch(e: Exception) {mapStops=emptyList();snackbars.showSnackbar("A megállók nem tölthetők be. Frissítsd a térképet az újrapróbáláshoz.")}
+        catch(e: Exception) {ErrorLog.error("Térkép megállói", e);mapStops=emptyList();snackbars.showSnackbar("A megállók nem tölthetők be. Frissítsd a térképet az újrapróbáláshoz.")}
     }
     LaunchedEffect(ready,mapStops,stopsEnabled) {
         if(ready) mapSurface?.call("updateStops",JSONArray(if(stopsEnabled) mapStops.map {it.json()} else emptyList<JSONObject>()))

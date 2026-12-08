@@ -91,6 +91,8 @@ private enum class Replay(val title: String, val summary: String) {
     var notice by remember { mutableStateOf<OpenSourceNotice?>(null) }
     notice?.let { OpenSourceNoticeDrawer(it, onDismiss = { notice = null }) }
     var replayMenu by rememberSaveable { mutableStateOf(false) }
+    var errorLogOpen by rememberSaveable { mutableStateOf(false) }
+    if (page == SettingsPage.Developer && errorLogOpen) ErrorLogSheet(onDismiss = { errorLogOpen = false })
     var replay by rememberSaveable { mutableStateOf<Replay?>(null) }
     if (page == SettingsPage.Developer) {
         if (replayMenu) ReplayDrawer(onDismiss = { replayMenu = false }) {
@@ -143,7 +145,7 @@ private enum class Replay(val title: String, val summary: String) {
                     }
                     item {
                         // Five taps on the app name unlock the developer settings.
-                        SettingsFooter(onNameTap = if (vm.developerSettingsUnlocked) null else ({
+                        SettingsFooter(reportUrl = { ErrorReport.uri(context, vm).toString() }, onNameTap = if (vm.developerSettingsUnlocked) null else ({
                             developerUnlockTaps++
                             if (developerUnlockTaps >= 5) {
                                 vm.unlockDeveloperSettings()
@@ -326,7 +328,13 @@ private enum class Replay(val title: String, val summary: String) {
                             }
                         }
                     }
-                    item { SettingsGroup { SettingsRow("Újrajátszás", onClick = { replayMenu = true }) } }
+                    item {
+                        SettingsGroup {
+                            val count = ErrorLog.entries.size
+                            SettingsRow("Hibanapló", if (count == 0) "Nincs rögzített hiba" else "$count bejegyzés", onClick = { errorLogOpen = true })
+                            SettingsRow("Újrajátszás", onClick = { replayMenu = true })
+                        }
+                    }
                     item { SettingsNote("OTP GraphQL · HTTPS. Az adatfeldolgozás és a gyorsítótár ezen az eszközön fut. Nincs külön MenetrendGO-kiszolgáló.") }
                 }
             }

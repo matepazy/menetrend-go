@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,12 +40,14 @@ import kotlin.math.cos
 
 internal const val KnowledgeBaseUrl = "https://menetrendgo.hu/tudasbazis"
 
-/** End of the Settings list: the website's passing vehicles, a short introduction and the knowledge base link. */
-@Composable internal fun SettingsFooter(onNameTap: (() -> Unit)?) {
+/** End of the Settings list: the website's passing vehicles, a short introduction, the knowledge base link and the
+ * error report form, which [reportUrl] builds with the app's diagnostics attached. */
+@Composable internal fun SettingsFooter(onNameTap: (() -> Unit)?, reportUrl: () -> String) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val dark = LocalAppDarkTheme.current
     var unavailable by remember { mutableStateOf(false) }
+    var reportUnavailable by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(top = AppLayout.ItemGap)) {
         FooterScene()
         Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(AppLayout.LabelGap)) {
@@ -64,8 +67,16 @@ internal const val KnowledgeBaseUrl = "https://menetrendgo.hu/tudasbazis"
             Spacer(Modifier.width(AppLayout.CompactGap))
             Text("Kérdésed van?")
         }
+        Spacer(Modifier.height(AppLayout.CompactGap))
+        GlassButton(onClick = { reportUnavailable = !openInAppBrowser(context, reportUrl(), dark, colors.surface) },
+            container = colors.surface, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Icon(Icons.Outlined.BugReport, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(AppLayout.CompactGap))
+            Text("Hibát észleltem")
+        }
     }
     if (unavailable) BrowserUnavailableDialog("A tudásbázis megnyitásához engedélyezz vagy telepíts egy böngészőt.") { unavailable = false }
+    if (reportUnavailable) BrowserUnavailableDialog("A hibabejelentő megnyitásához engedélyezz vagy telepíts egy böngészőt.") { reportUnavailable = false }
 }
 
 /**
