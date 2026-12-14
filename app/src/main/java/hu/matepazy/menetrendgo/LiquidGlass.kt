@@ -147,11 +147,13 @@ internal fun Modifier.glassEdge(shape: Shape, tone: GlassTone, depth: Dp = 96.dp
     color: Color = MaterialTheme.colorScheme.surface,
     level: GlassLevel = GlassLevel.Panel,
     onClick: (() -> Unit)? = null,
+    highlight: Boolean = true,
+    interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null,
     content: @Composable () -> Unit,
 ) {
     val contentColor = contentColorFor(color)
-    val glass = modifier.liquidGlass(shape, color, glassTone(level))
-    if (onClick != null) Surface(onClick = onClick, modifier = glass, shape = shape, color = Color.Transparent, contentColor = contentColor, content = content)
+    val glass = modifier.liquidGlass(shape, color, if (highlight) glassTone(level) else GlassTone(Color.Transparent))
+    if (onClick != null) Surface(onClick = onClick, modifier = glass, interactionSource = interactionSource, shape = shape, color = Color.Transparent, contentColor = contentColor, content = content)
     else Surface(modifier = glass, shape = shape, color = Color.Transparent, contentColor = contentColor, content = content)
 }
 

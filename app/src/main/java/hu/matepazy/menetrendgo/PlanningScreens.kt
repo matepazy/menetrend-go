@@ -7,8 +7,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.ui.semantics.selected
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -16,22 +23,15 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.util.lerp
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.SolidColor
@@ -188,11 +188,7 @@ private class RouteMarkBounds { var box by mutableStateOf<Rect?>(null); var a by
     BackHandler(picker!=null) { closePicker() }
     var confirmClearRecents by remember { mutableStateOf(false) }
     val swipeHost = remember { SwipeHost() }
-    // 0 = Mentett, 1 = Legutóbbi; a finger drives it live, taps and releases settle it with a spring.
-    val collectionScope = rememberCoroutineScope()
-    val collection = remember { CollectionPager(if(vm.showSavedSearches) 0f else 1f,collectionScope) }
-    LaunchedEffect(vm.showSavedSearches) { collection.settle(if(vm.showSavedSearches) 0f else 1f) }
-    LazyColumn(Modifier.fillMaxSize().swipeHostDismiss(swipeHost).swipeBetweenTabs(swipeHost,collection) { vm.chooseSearchCollection(it) },
+    LazyColumn(Modifier.fillMaxSize().swipeHostDismiss(swipeHost),
         // Keep suggestion drags and flings from scrolling the page, including at the list edges.
         userScrollEnabled=picker==null,
         contentPadding=screenContentPadding(),verticalArrangement=Arrangement.spacedBy(AppLayout.ItemGap)) {
@@ -266,22 +262,27 @@ private class RouteMarkBounds { var box by mutableStateOf<Rect?>(null); var a by
                 MavWrappedBanner(onOpen = onWrapped, onDismiss = wrappedBanner.second)
             }
         }
-        item { Column(verticalArrangement=Arrangement.spacedBy(AppLayout.RelatedGap)) {
-            SearchCollectionTabs(collection,Modifier.padding(top=AppLayout.SectionGap-AppLayout.ItemGap).onGloballyPositioned { swipeHost.tabTop=it.positionInWindow().y }) { vm.chooseSearchCollection(it) }
-            // Saved sits on the left, recents on the right; both panes follow the same progress value, so a finger can drag them.
-            CollectionPanes(collection,vm.showSavedSearches) { saved ->
-                Column(Modifier.fillMaxWidth().animateContentSize(),verticalArrangement=Arrangement.spacedBy(AppLayout.ItemGap)) {
+        item { Column(verticalArrangement=Arrangement.spacedBy(AppLayout.CompactGap)) {
+            SearchCollectionMenu(vm.showSavedSearches,Modifier.padding(top=AppLayout.SectionGap-AppLayout.ItemGap)) { vm.chooseSearchCollection(it) }
+            AnimatedContent(vm.showSavedSearches,Modifier.fillMaxWidth(),
+                transitionSpec={ (fadeIn(tween(AppMotion.Reveal,AppMotion.Dismiss/2,AppMotion.Arrival)) togetherWith fadeOut(tween(AppMotion.Dismiss)))
+                    .using(SizeTransform(clip=false) { _, _ -> tween(AppMotion.Reveal,easing=AppMotion.State) }) },
+                label="Search collection") { saved ->
+                // One connected group: rows keep their own surfaces a hairline apart, only the group's outer corners round fully.
+                Column(Modifier.fillMaxWidth().animateContentSize(),verticalArrangement=Arrangement.spacedBy(ConnectedGap)) {
                     if(saved) {
                         if(vm.savedSearches.isEmpty()) Column(verticalArrangement=Arrangement.spacedBy(AppLayout.CompactGap)) {
                             Text("A gyakori útjaid helye",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
                             Text("Az Indulások jobb felső sarkában lévő könyvjelzővel menthetsz útvonalat. Adj neki nevet és ikont, hogy könnyen megtaláld.",
                                 style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        vm.savedSearches.forEach { s -> key("saved:"+s.key) { SavedSearchRow(vm,s,swipeHost,onSearch) {editingSaved=it} } }
+                        val n=vm.savedSearches.size
+                        vm.savedSearches.forEachIndexed { i, s -> key("saved:"+s.key) { SavedSearchRow(vm,s,swipeHost,onSearch,GroupSlot(i,n)) {editingSaved=it} } }
                     } else {
                         if(vm.recents.isEmpty()) Text("A kereséseidet itt találod majd. Egy koppintással újratervezheted az utat.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                        vm.recents.forEach { r -> key("recent:"+r.from.id+":"+r.to.id) { RecentSearchRow(vm,r,swipeHost,onSearch) } }
-                        if(vm.recents.isNotEmpty()) TextButton(onClick={confirmClearRecents=true},modifier=Modifier.fillMaxWidth()) { Text("Előzmények törlése") }
+                        val n=vm.recents.size
+                        vm.recents.forEachIndexed { i, r -> key("recent:"+r.from.id+":"+r.to.id) { RecentSearchRow(vm,r,swipeHost,onSearch,GroupSlot(i,n)) } }
+                        if(vm.recents.isNotEmpty()) TextButton(onClick={confirmClearRecents=true},modifier=Modifier.fillMaxWidth().padding(top=AppLayout.CompactGap-ConnectedGap)) { Text("Előzmények törlése") }
                     }
                 }
             }
@@ -303,15 +304,43 @@ internal class SwipeHost {
     var closeOpen: (() -> Unit)? = null
     var deleteBounds: androidx.compose.ui.geometry.Rect? = null
     var origin = Offset.Zero
-    var tabTop = Float.NEGATIVE_INFINITY
 }
 
-@Composable internal fun SavedSearchRow(vm: AppState, saved: SavedSearch, swipeHost: SwipeHost, onSearch: () -> Unit, onEdit: (SavedSearch) -> Unit) {
+/** Rows of one connected group sit this far apart. */
+internal val ConnectedGap = 2.dp
+
+/** Where a row sits in a connected group: [index] of [count]. A lone row is a group of one. */
+internal data class GroupSlot(val index: Int = 0, val count: Int = 1) {
+    val first get() = index == 0
+    val last get() = index == count - 1
+}
+
+/**
+ * The row's shape and press physics: 28dp at the group's outer corners, 6dp where rows meet. A press rounds the
+ * inner corners towards a lone card and sinks the tile a little, on Material 3 Expressive's fast spatial spring
+ * (underdamped), so release springs back with a small overshoot. Corners also spring when rows are added or removed.
+ */
+@Composable private fun connectedRowShape(slot: GroupSlot, press: androidx.compose.foundation.interaction.InteractionSource): Pair<Shape, Modifier> {
+    val pressed by press.collectIsPressedAsState()
+    val spatial = spring<Dp>(dampingRatio=.6f,stiffness=800f)
+    val outer = 28.dp; val inner = if(pressed) 20.dp else 6.dp
+    val top by animateDpAsState(if(slot.first) outer else inner,spatial,label="Row top corners")
+    val bottom by animateDpAsState(if(slot.last) outer else inner,spatial,label="Row bottom corners")
+    val scale by animateFloatAsState(if(pressed) .97f else 1f,spring(dampingRatio=.6f,stiffness=800f),label="Row press")
+    return RoundedCornerShape(top,top,bottom,bottom) to Modifier.graphicsLayer { scaleX=scale;scaleY=scale }
+}
+
+@Composable internal fun SavedSearchRow(vm: AppState, saved: SavedSearch, swipeHost: SwipeHost, onSearch: () -> Unit,
+    slot: GroupSlot = GroupSlot(), onEdit: (SavedSearch) -> Unit) {
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val (shape,bounce) = connectedRowShape(slot,press)
     SwipeActionsRow(listOf(
         SwipeAction(Icons.Outlined.Edit,"${saved.name} szerkesztése",MaterialTheme.colorScheme.primary,MaterialTheme.colorScheme.onPrimary) {onEdit(saved)},
         SwipeAction(Icons.Outlined.Delete,"${saved.name} törlése",MaterialTheme.colorScheme.error,MaterialTheme.colorScheme.onError,true) {vm.removeSavedSearch(saved)}),
-        swipeHost) { open,close ->
-        GlassSurface(onClick={if(open) close() else {vm.useSavedSearch(saved);onSearch()}},shape=RoundedCornerShape(28.dp),color=MaterialTheme.colorScheme.surface) {
+        swipeHost,shape=shape) { open,close ->
+        // Only the group's top tile catches the glass light; a highlight between two tiles would read as a seam.
+        GlassSurface(bounce,onClick={if(open) close() else {vm.useSavedSearch(saved);onSearch()}},shape=shape,color=MaterialTheme.colorScheme.surface,
+            highlight=slot.first,interactionSource=press) {
             Row(Modifier.fillMaxWidth().padding(start=AppLayout.PanelPadding,top=12.dp,bottom=12.dp,end=8.dp),verticalAlignment=Alignment.CenterVertically) {
                 Icon(saved.icon.vector,null,tint=MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(16.dp))
@@ -326,9 +355,12 @@ internal class SwipeHost {
     }
 }
 
-@Composable private fun RecentSearchRow(vm: AppState, recent: Recent, swipeHost: SwipeHost, onSearch: () -> Unit) {
-    SwipeToDeleteRow("${recent.from.name} – ${recent.to.name}",{vm.removeRecent(recent)},swipeHost) { open,close ->
-        GlassSurface(onClick={if(open) close() else {vm.from=recent.from;vm.to=recent.to;vm.useNow=true;vm.arriveBy=false;onSearch()}},shape=RoundedCornerShape(28.dp),color=MaterialTheme.colorScheme.surface) {
+@Composable private fun RecentSearchRow(vm: AppState, recent: Recent, swipeHost: SwipeHost, onSearch: () -> Unit, slot: GroupSlot) {
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val (shape,bounce) = connectedRowShape(slot,press)
+    SwipeToDeleteRow("${recent.from.name} – ${recent.to.name}",{vm.removeRecent(recent)},swipeHost,shape=shape) { open,close ->
+        GlassSurface(bounce,onClick={if(open) close() else {vm.from=recent.from;vm.to=recent.to;vm.useNow=true;vm.arriveBy=false;onSearch()}},shape=shape,color=MaterialTheme.colorScheme.surface,
+            highlight=slot.first,interactionSource=press) {
             Row(Modifier.fillMaxWidth().padding(AppLayout.PanelPadding),verticalAlignment=Alignment.CenterVertically) {
                 Icon(Icons.Outlined.History,null,tint=MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(16.dp));Column(Modifier.weight(1f)) {
@@ -351,105 +383,27 @@ internal fun Modifier.swipeHostDismiss(host: SwipeHost) = onGloballyPositioned {
     }
 }
 
-/**
- * Position of the saved/recent panes: 0 = Mentett, 1 = Legutóbbi. Drags write it synchronously, so no finger
- * movement is dropped; a release or a tab tap hands it to one spring that keeps the fling velocity.
- */
-private class CollectionPager(initial: Float, private val scope: CoroutineScope) {
-    var progress by mutableFloatStateOf(initial)
-        private set
-    /** One page step in pixels: a pane plus the gap that separates the two panes. */
-    var pageStep = 1f
-    private var target = initial
-    private var job: Job? = null
-    fun drag(dx: Float) { job?.cancel();job = null;progress = (progress - dx / pageStep).coerceIn(0f,1f) }
-    fun settle(to: Float, velocity: Float = 0f) {
-        if(to == target && job?.isActive == true) return
-        target = to;job?.cancel()
-        job = scope.launch { animate(progress,to,velocity,spring(Spring.DampingRatioNoBouncy,Spring.StiffnessMediumLow)) { v, _ -> progress = v } }
-    }
-}
-
-/** A horizontal drag no row claimed, started at or below the tab selector, moves the panes under the finger and settles on the nearer one (or the flung one) on release. */
-private fun Modifier.swipeBetweenTabs(host: SwipeHost, pager: CollectionPager, choose: (Boolean) -> Unit) = pointerInput(host,pager) {
-    var armed = false
-    val tracker = VelocityTracker()
-    val flingVelocity = 600.dp.toPx()
-    fun release(velocityX: Float) {
-        if(!armed) return
-        armed = false
-        val saved = if(kotlin.math.abs(velocityX) > flingVelocity) velocityX > 0f else pager.progress < 0.5f
-        pager.settle(if(saved) 0f else 1f,-velocityX / pager.pageStep)
-        choose(saved)
-    }
-    detectHorizontalDragGestures(
-        onDragStart={ armed = it.y + host.origin.y >= host.tabTop;tracker.resetTracking() },
-        onDragEnd={ release(tracker.calculateVelocity().x) },
-        onDragCancel={ release(0f) }) { change, dx ->
-        if(!armed) return@detectHorizontalDragGestures
-        tracker.addPosition(change.uptimeMillis,change.position);change.consume()
-        pager.drag(dx)
-    }
-}
-
-/** Both panes sit side by side, a full gutter pair apart like separate pages; the height eases between theirs as they move. */
-@Composable private fun CollectionPanes(pager: CollectionPager, showSaved: Boolean, pane: @Composable (saved: Boolean) -> Unit) {
-    val gap = with(LocalDensity.current) { (AppLayout.PageGutter * 2).roundToPx() }
-    Layout({
-        Box(if(showSaved) Modifier else Modifier.clearAndSetSemantics {}) { pane(true) }
-        Box(if(showSaved) Modifier.clearAndSetSemantics {} else Modifier) { pane(false) }
-    },Modifier.fillMaxWidth()) { measurables, c ->
-        val w = c.maxWidth;val step = w + gap;pager.pageStep = step.toFloat()
-        val placeables = measurables.map { it.measure(androidx.compose.ui.unit.Constraints.fixedWidth(w)) }
-        val p = pager.progress
-        layout(w,lerp(placeables[0].height.toFloat(),placeables[1].height.toFloat(),p).toInt()) {
-            placeables[0].placeRelative((-p * step).toInt(),0)
-            placeables[1].placeRelative(((1f - p) * step).toInt(),0)
+/** A section heading that names the visible collection; tapping it opens a menu to switch between Mentett and Legutóbbi. */
+@Composable private fun SearchCollectionMenu(showSaved: Boolean, modifier: Modifier = Modifier, onSelect: (saved: Boolean) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val arrow by animateFloatAsState(if(open) 180f else 0f,tween(AppMotion.Reveal,easing=AppMotion.State),label="Collection menu arrow")
+    val options = listOf(Triple(true,"Mentett",Icons.Outlined.BookmarkBorder),Triple(false,"Legutóbbi",Icons.Outlined.History))
+    Box(modifier) {
+        Row(Modifier.heightIn(min=48.dp).clip(RoundedCornerShape(24.dp))
+            .clickable(onClickLabel="Lista kiválasztása",role=Role.DropdownList) { open=true }
+            .padding(start=4.dp,end=8.dp).semantics { heading() },
+            verticalAlignment=Alignment.CenterVertically) {
+            Text(if(showSaved) "Mentett" else "Legutóbbi",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
+            Icon(Icons.Outlined.ArrowDropDown,null,Modifier.padding(start=2.dp).graphicsLayer { rotationZ=arrow },tint=MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-}
-
-/**
- * The bottom navigation's anatomy at list scale: a milky rounded bar holding two separated pill tabs, with a
- * pale-blue liquid selection pill that follows the panes, stretching with swipe speed, and tints whichever tab it covers.
- */
-@Composable private fun SearchCollectionTabs(pager: CollectionPager, modifier: Modifier = Modifier, onSelect: (saved: Boolean) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val tabs = listOf("Mentett" to Icons.Outlined.BookmarkBorder,"Legutóbbi" to Icons.Outlined.History)
-    val gap = 6.dp
-    // Same squash as the bottom navigation: the pressed tab dips to 94% and springs back.
-    val presses = remember { List(2) { MutableInteractionSource() } }
-    val scales = presses.mapIndexed { index, press ->
-        val pressed by press.collectIsPressedAsState()
-        animateFloatAsState(if(pressed) .94f else 1f,spring(Spring.DampingRatioMediumBouncy,Spring.StiffnessMedium),label="Collection tab press $index")
-    }
-    GlassSurface(modifier.fillMaxWidth(),shape=MaterialTheme.shapes.large,color=colors.surface) {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(6.dp)) {
-            val tabPx = with(LocalDensity.current) { ((maxWidth - gap) / 2).toPx() }
-            val stepPx = tabPx + with(LocalDensity.current) { gap.toPx() }
-            // Locked to the panes, but each edge springs after its goal: a fast swipe stretches the pill and the settle wobbles.
-            val pill = remember { LiquidPillMotion() }
-            val currentTab by rememberUpdatedState(tabPx)
-            val currentStep by rememberUpdatedState(stepPx)
-            LaunchedEffect(pill) { pill.run { if(currentTab <= 0f) null else (pager.progress * currentStep).let { it to it + currentTab } } }
-            val pillColor = colors.primaryContainer.copy(alpha=.65f)
-            val pillTone = pillGlassTone()
-            Row(Modifier.fillMaxWidth().drawBehind {
-                if(pill.placed) drawLiquidPill(pillColor,pill.start,pill.end,tabPx,false,0f,size.height,26.dp.toPx(),pillTone)
-            },horizontalArrangement=Arrangement.spacedBy(gap)) {
-                tabs.forEachIndexed { index, (label, icon) ->
-                    val on = if(pill.placed) pill.coverage(index * stepPx, index * stepPx + tabPx)
-                        else (if(index == 0) 1f - pager.progress else pager.progress).coerceIn(0f,1f)
-                    val tint = androidx.compose.ui.graphics.lerp(colors.onSurfaceVariant,colors.primary,on)
-                    Row(Modifier.weight(1f).height(44.dp).graphicsLayer { scaleX=scales[index].value;scaleY=scales[index].value }.clip(RoundedCornerShape(26.dp))
-                        // The travelling pill is the press feedback; a grey ripple on top of it would muddy the selection.
-                        .selectable(selected=on > .5f,interactionSource=presses[index],indication=null,role=Role.Tab,onClick={ onSelect(index == 0) }),
-                        horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
-                        Icon(icon,null,Modifier.size(20.dp),tint=tint)
-                        Spacer(Modifier.width(AppLayout.CompactGap))
-                        Text(label,style=MaterialTheme.typography.labelLarge,color=tint,maxLines=1,overflow=TextOverflow.Ellipsis)
-                    }
-                }
+        DropdownMenu(expanded=open,onDismissRequest={open=false},modifier=Modifier.glassHighlight(MenuDefaults.shape,glassTone(GlassLevel.Floating))) {
+            options.forEach { (saved,label,icon) ->
+                val selected = saved == showSaved
+                DropdownMenuItem(text={Text(label,fontWeight=if(selected) FontWeight.SemiBold else null)},
+                    onClick={ open=false;if(!selected) onSelect(saved) },
+                    leadingIcon={Icon(icon,null,tint=if(selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)},
+                    trailingIcon={if(selected) Icon(Icons.Outlined.Check,null,tint=MaterialTheme.colorScheme.primary)},
+                    modifier=Modifier.semantics { this.selected=selected })
             }
         }
     }
@@ -460,13 +414,12 @@ internal class SwipeAction(val icon: ImageVector, val description: String, val c
     val removes: Boolean = false, val onClick: () -> Unit)
 
 @Composable private fun SwipeToDeleteRow(label: String, onDelete: () -> Unit, host: SwipeHost, modifier: Modifier = Modifier,
-    content: @Composable (open: Boolean, close: () -> Unit) -> Unit) = SwipeActionsRow(
-    listOf(SwipeAction(Icons.Outlined.Delete,"$label törlése",MaterialTheme.colorScheme.error,MaterialTheme.colorScheme.onError,true,onDelete)),host,modifier,content)
+    shape: Shape = RoundedCornerShape(28.dp), content: @Composable (open: Boolean, close: () -> Unit) -> Unit) = SwipeActionsRow(
+    listOf(SwipeAction(Icons.Outlined.Delete,"$label törlése",MaterialTheme.colorScheme.error,MaterialTheme.colorScheme.onError,true,onDelete)),host,modifier,shape,content)
 
-/** Actions are listed left to right once revealed; the last one sits at the trailing edge. */
+/** Actions are listed left to right once revealed; the last one sits at the trailing edge. [shape] is the card's, so the strip matches it. */
 @Composable internal fun SwipeActionsRow(actions: List<SwipeAction>, host: SwipeHost, modifier: Modifier = Modifier,
-    content: @Composable (open: Boolean, close: () -> Unit) -> Unit) {
-    val shape = RoundedCornerShape(28.dp)
+    shape: Shape = RoundedCornerShape(28.dp), content: @Composable (open: Boolean, close: () -> Unit) -> Unit) {
     val density = LocalDensity.current
     val reveal = with(density) { 72.dp.toPx() * actions.size }
     // Past the open rest the row turns rubbery: resistance grows towards this limit instead of hitting a wall.
@@ -482,7 +435,6 @@ internal class SwipeAction(val icon: ImageVector, val description: String, val c
     // Stays "open" for a beat after closing so the tap that dismissed the row cannot also start its search.
     val close: () -> Unit = { scope.launch { closing = true;offset.animateTo(0f,settleClosed);delay(250);closing = false } }
     val stripGap = with(density) { 6.dp.toPx() }
-    val stripRadius = with(density) { 28.dp.toPx() }
     // Deleting: the card slides out to the left while the action's pill widens into the whole row, then the row folds
     // shut towards its middle and fades, so the rows below close the gap instead of jumping.
     var removing by remember { mutableStateOf<SwipeAction?>(null) }
@@ -511,8 +463,7 @@ internal class SwipeAction(val icon: ImageVector, val description: String, val c
             // action colour shows through the translucent card or around its rounded corners.
             val left = size.width + offset.value + stripGap
             if(left < size.width) {
-                val strip = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(left,0f,size.width,size.height,
-                    androidx.compose.ui.geometry.CornerRadius(stripRadius))) }
+                val strip = Path().apply { addOutline(shape.createOutline(Size(size.width - left,size.height),layoutDirection,this@drawWithContent));translate(Offset(left,0f)) }
                 clipPath(strip) {
                     drawRect((removing ?: actions.first()).container)
                     this@drawWithContent.drawContent()

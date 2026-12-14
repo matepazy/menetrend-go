@@ -101,14 +101,14 @@ class SavedSearchFlowTest {
                 assertEquals(SavedSearchIcon.Work, vm.savedSearches.single().icon)
                 planning = true
             }
-            compose.onNodeWithText("Legutóbbi").performScrollTo().assertIsSelected()
-            compose.onNodeWithText("Mentett").performClick()
+            compose.onNode(collectionMenu).performScrollTo().assert(hasText("Legutóbbi"))
+            chooseCollection("Mentett")
             compose.onNodeWithText("Munkába").performScrollTo().assertIsDisplayed()
             screenshot("planning-light")
-            compose.onNodeWithText("Legutóbbi").performScrollTo().performClick()
+            chooseCollection("Legutóbbi")
             compose.onNodeWithText("Előzmények törlése").performScrollTo().performClick()
             compose.runOnIdle { assertEquals(1, vm.savedSearches.size); assertTrue(vm.recents.isEmpty()) }
-            compose.onNodeWithText("Mentett").performScrollTo().performClick()
+            chooseCollection("Mentett")
             compose.onNodeWithContentDescription("Munkába szerkesztése").performScrollTo().performClick()
             compose.onNodeWithText("Név").performTextReplacement("Haza")
             compose.onNodeWithContentDescription("Otthon").performClick()
@@ -146,6 +146,17 @@ class SavedSearchFlowTest {
                 }
             } }.commit()
         }
+    }
+
+    private val collectionMenu = SemanticsMatcher("Lista kiválasztása") {
+        it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.OnClick) { null }?.label == "Lista kiválasztása"
+    }
+
+    /** Opens the Tervezés collection dropdown and picks [label] from its menu. */
+    private fun chooseCollection(label: String) {
+        compose.onNode(collectionMenu).performScrollTo().performClick()
+        compose.onNode(hasText(label) and hasAnyAncestor(isPopup())).performClick()
+        compose.onNode(collectionMenu).assert(hasText(label))
     }
 
     private fun screenshot(name: String) {
