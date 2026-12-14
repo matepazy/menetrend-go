@@ -49,13 +49,13 @@ class MapBackNavigationTest {
             }
         }
         compose.onNodeWithText("Útvonal a térképen").performScrollTo()
-        val bar = compose.onNodeWithText("Beállítások").fetchSemanticsNode().boundsInRoot
+        val bar = compose.onNodeWithText("Több").fetchSemanticsNode().boundsInRoot
         // Sample the quiet surface just above the label, away from icons and text.
         val sampleX = (bar.left - 4).toInt()
         val sampleY = (bar.top - 4).toInt()
         val expected = compose.onRoot().captureToImage().asAndroidBitmap().getPixel(sampleX, sampleY)
         compose.onNodeWithText("Útvonal a térképen").performClick()
-        compose.onNodeWithText("Beállítások").assertDoesNotExist()
+        compose.onNodeWithText("Több").assertDoesNotExist()
         compose.mainClock.autoAdvance = false
         fun start() {
             compose.runOnUiThread { dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 300f, 0f, BackEventCompat.EDGE_LEFT)) }
@@ -66,14 +66,14 @@ class MapBackNavigationTest {
         start()
         compose.runOnUiThread { dispatcher.dispatchOnBackCancelled() }
         compose.mainClock.advanceTimeBy(400)
-        compose.onNodeWithText("Beállítások").assertDoesNotExist()
+        compose.onNodeWithText("Több").assertDoesNotExist()
         start()
         compose.runOnUiThread { dispatcher.onBackPressed() }
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(128, ignoreFrameDuration = true)
         // The live destination has not changed yet. Its shell must already be visible
         // in the predictive preview, whose semantics intentionally stay hidden.
-        compose.onNodeWithText("Beállítások").assertDoesNotExist()
+        compose.onNodeWithText("Több").assertDoesNotExist()
         val preview = compose.onRoot().captureToImage().asAndroidBitmap()
         File(app.getExternalFilesDir(null), "map-back-$theme-preview.png").outputStream().use {
             preview.compress(Bitmap.CompressFormat.PNG, 100, it)
@@ -85,9 +85,9 @@ class MapBackNavigationTest {
         })
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
-        compose.onNodeWithText("Beállítások").assertIsDisplayed()
+        compose.onNodeWithText("Több").assertIsDisplayed()
         compose.onNodeWithText("Útvonal a térképen").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Vissza az utazás részleteihez").performClick()
-        compose.onNodeWithText("Beállítások").assertIsDisplayed()
+        compose.onNodeWithText("Több").assertIsDisplayed()
     }
 }

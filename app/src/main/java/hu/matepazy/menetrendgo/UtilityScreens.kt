@@ -35,7 +35,7 @@ import java.time.temporal.ChronoUnit
 internal val Counties=listOf("Baranya","Bács-Kiskun","Békés","Borsod-Abaúj-Zemplén","Csongrád-Csanád","Fejér","Győr-Moson-Sopron","Hajdú-Bihar","Heves","Jász-Nagykun-Szolnok","Komárom-Esztergom","Nógrád","Pest","Somogy","Szabolcs-Szatmár-Bereg","Tolna","Vas","Veszprém","Zala")
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun PassesScreen(vm: AppState) {
+@Composable fun PassesScreen(vm: AppState, onBack: (() -> Unit)? = null) {
     var editingId by rememberSaveable {mutableStateOf<String?>(null)}
     val editing=vm.passes.firstOrNull {it.id==editingId}
     var add by rememberSaveable {mutableStateOf(false)}
@@ -69,7 +69,7 @@ internal val Counties=listOf("Baranya","Bács-Kiskun","Békés","Borsod-Abaúj-Z
     val expired = vm.passes.filter {it.expires.isBefore(today)}.sortedBy {it.expires}
     LazyColumn(Modifier.fillMaxSize(),contentPadding=screenContentPadding(),verticalArrangement=Arrangement.spacedBy(AppLayout.ItemGap)) {
         item {
-            PageTitle("Bérletek", actions={
+            PageTitle("Bérletek", back=onBack, actions={
                 if(vm.passes.isNotEmpty()) TextButton(onClick={editingId=null;add=true},modifier=Modifier.heightIn(min=48.dp)) {
                     Icon(Icons.Outlined.Add,null,Modifier.size(20.dp))
                     Spacer(Modifier.width(4.dp)); Text("Hozzáadás")

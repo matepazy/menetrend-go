@@ -39,7 +39,7 @@ import java.time.Instant
  * grouped under its day and drawn with the Indulások card language (service pill, large times, endpoints); it stays on
  * scheduled times until opened, where the journey refresh adds live data. Trips that already ran get the dashed outline
  * the results list uses for earlier departures. */
-@Composable fun SavedScreen(vm: AppState, onSearch: () -> Unit, onPlan: () -> Unit = {}, onJourney: (Journey) -> Unit) {
+@Composable fun SavedScreen(vm: AppState, onSearch: () -> Unit, onPlan: () -> Unit = {}, onBack: (() -> Unit)? = null, onJourney: (Journey) -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(60_000L - now % 60_000L) } }
     val journeys = remember(vm.savedJourneys, now) { sortSavedJourneys(vm.savedJourneys, now) }
@@ -52,7 +52,7 @@ import java.time.Instant
         routes.size.takeIf { it > 0 }?.let { "$it útvonal" }).joinToString(" · ").ifEmpty { null }
     LazyColumn(Modifier.fillMaxSize().swipeHostDismiss(swipeHost), contentPadding = screenContentPadding(),
         verticalArrangement = Arrangement.spacedBy(AppLayout.ItemGap)) {
-        item(key = "title") { PageTitle("Mentett", summary) }
+        item(key = "title") { PageTitle("Mentett", summary, back = onBack) }
         if (journeys.isEmpty() && routes.isEmpty()) item(key = "empty") { SavedEmptyState(onPlan) }
         else {
             item(key = "journeys") { SavedSectionTitle("Utazások") }

@@ -1293,7 +1293,7 @@ internal fun sameJourneyStop(first: Station, second: Station): Boolean =
     LazyColumn(Modifier.fillMaxSize(),contentPadding=screenContentPadding(),verticalArrangement=Arrangement.spacedBy(AppLayout.ItemGap)) {
         item {PageTitle("Utazás részletei", dayLabel(journey.start).takeIf {it.isNotBlank()},back) {
             // First tap saves at once; once saved, the same control opens the name and note drawer.
-            if(vm.savedEnabled) GlassTonalIconButton(onClick={if(savedJourney==null) vm.saveJourney(journey) else editSaved=true},
+            GlassTonalIconButton(onClick={if(savedJourney==null) vm.saveJourney(journey) else editSaved=true},
                 modifier=Modifier.semantics {stateDescription=if(savedJourney==null) "Nincs mentve" else "Mentve"}) {
                 Icon(if(savedJourney==null) Icons.Outlined.BookmarkAdd else Icons.Outlined.BookmarkAdded,
                     if(savedJourney==null) "Utazás mentése" else "Mentett utazás: név és megjegyzés")
@@ -1447,7 +1447,7 @@ internal fun sameJourneyStop(first: Station, second: Station): Boolean =
                 }
             }
         }
-        if (vm.passesEnabled) item {val advice=passAdvice(vm.passes,journey,vm.passGeography);InfoPanel(advice.title,advice.detail)}
+        if (vm.passes.isNotEmpty()) item {val advice=passAdvice(vm.passes,journey,vm.passGeography);InfoPanel(advice.title,advice.detail)}
     }
     }
     if (vm.journeyTrackingBetaEnabled) trackingLeg?.let { index -> JourneyTrackingSheet(journey, index) { trackingLeg = null } }

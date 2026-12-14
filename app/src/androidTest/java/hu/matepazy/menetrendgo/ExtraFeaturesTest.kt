@@ -16,6 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.File
 
+/** The Több grid, pinning a destination to the bar, and the extras that remain switches. */
 class ExtraFeaturesTest {
     @get:Rule val compose = createComposeRule()
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -23,16 +24,15 @@ class ExtraFeaturesTest {
     private val prefs get() = app.getSharedPreferences("menetrendgo", 0)
     private val store = ViewModelStore()
     private lateinit var original: Map<String, Any?>
-    private val keys = listOf("passes_enabled", "passes", "journey_tracking_beta_enabled", "passes_feature_intro_pending")
+    private val keys = listOf("nav_pinned", "saved_enabled", "passes_enabled", "journey_tracking_beta_enabled", "shake_to_report")
 
     @Before fun prepare() {
         original = keys.associateWith { prefs.all[it] }
-        prefs.edit().also { edit -> keys.forEach(edit::remove) }.commit()
+        prefs.edit().also { edit -> keys.forEach(edit::remove) }.putString("nav_pinned", NavPin.None.name).commit()
     }
 
     @After fun restore() {
         store.clear()
-        PassNotifications.saved(app).forEach { PassNotifications.cancel(app, it) }
         prefs.edit().also { edit -> original.forEach { (key, value) ->
             when (value) {
                 null -> edit.remove(key)
@@ -40,97 +40,46 @@ class ExtraFeaturesTest {
                 is String -> edit.putString(key, value)
             }
         } }.commit()
-        PassNotifications.saved(app).forEach { PassNotifications.schedule(app, it) }
     }
 
-    @Test fun optionalTabsCountsAndPersistence() {
-        val vm = AppState(app).also { store.put("extras", it) }
+    @Test fun moreGridOpensDestinationsAndPins() {
+        val vm = AppState(app).also { store.put("more", it) }
         var theme by mutableStateOf("light")
         var scale by mutableFloatStateOf(1f)
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
-                MenetrendTheme(theme) { MenetrendApp(vm, "passes") }
+                MenetrendTheme(theme) { MenetrendApp(vm, null) }
             }
         }
         compose.onNodeWithText("Bérletek").assertDoesNotExist()
-        compose.onNodeWithText("Beállítások").performClick()
-        compose.onNodeWithText("Nincs aktív kiegészítő funkció").assertIsDisplayed()
-        screenshot("extras-home-none")
-        compose.onNodeWithText("Kiegészítő funkciók").performClick()
-        compose.onNodeWithText("Leszállási jelzés (béta)").assertIsOff()
-        compose.onNode(hasText("Bérletek") and isToggleable()).assertIsOff().performClick().assertIsOn()
-        compose.onNodeWithText("Leszállási jelzés (béta)").performClick().assertIsOn()
-        screenshot("extras-light")
-        compose.onNodeWithContentDescription("Vissza").performClick()
-        compose.onNodeWithText("2 funkció bekapcsolva").assertIsDisplayed()
-        screenshot("extras-home-two")
+        compose.onNodeWithText("Több").performClick()
+        listOf("Bérletek", "Mentett", "Beállítások", "Az appról", "Hibabejelentés").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        screenshot("more-light")
         compose.onNodeWithText("Bérletek").performClick()
-        compose.onNodeWithText("Bérlet hozzáadása").assertIsDisplayed()
+        compose.onNodeWithText("Mikor jár le a bérleted?").assertIsDisplayed()
+        compose.onNode(hasText("Több") and isSelectable()).assertIsSelected()
+        compose.onNodeWithContentDescription("Vissza").performClick()
+        compose.onNodeWithContentDescription("Mentett kitűzése a navigációs sávra").performClick().assertIsOn()
+        compose.onNode(hasText("Mentett") and isSelectable()).assertIsDisplayed()
+        assertEquals(NavPin.Saved, AppState(app).also { store.put("restored", it) }.navPinned)
         compose.onNodeWithText("Beállítások").performClick()
         compose.onNodeWithText("Kiegészítő funkciók").performClick()
-        compose.runOnIdle { theme = "dark"; scale = 1.3f }
-        compose.onNode(hasText("Leszállási jelzés (béta)") and isToggleable()).assertIsDisplayed()
-        compose.onNode(hasText("Bérletek") and isToggleable()).performScrollTo().assertIsDisplayed()
-        screenshot("extras-dark-large")
-        compose.onNode(hasText("Bérletek") and isToggleable()).performClick().assertIsOff()
+        compose.onNode(hasText("Bérletek") and isToggleable()).assertDoesNotExist()
+        compose.onNodeWithText("Leszállási jelzés (béta)").assertIsDisplayed()
         compose.onNodeWithContentDescription("Vissza").performClick()
-        compose.onNodeWithText("1 funkció bekapcsolva").assertIsDisplayed()
-        compose.onNodeWithText("Bérletek").assertDoesNotExist()
-        val restored = AppState(app).also { store.put("restored", it) }
-        assertFalse(restored.passesEnabled)
-        assertTrue(restored.journeyTrackingBetaEnabled)
+        compose.onNodeWithContentDescription("Vissza").performClick()
+        compose.runOnIdle { theme = "dark"; scale = 1.3f }
+        compose.onNodeWithText("Az appról").assertIsDisplayed()
+        screenshot("more-dark-large")
+        compose.onNodeWithContentDescription("Mentett levétele a navigációs sávról").performClick().assertIsOff()
+        compose.onNode(hasText("Mentett") and isSelectable()).assertDoesNotExist()
     }
 
-    private fun seedSavedPass() = "[{\"id\":\"kept\",\"county\":\"\",\"starts\":\"2026-11-01\",\"expires\":\"2026-11-30\"}]".also {
-        prefs.edit().putString("passes", it).commit()
-    }
-
-    @Test fun existingPassesOfferEnableAndSurviveDisabling() {
-        val saved = seedSavedPass()
-        assertFalse(PassNotifications.featureEnabled(app))
-        val vm = AppState(app).also { store.put("migration", it) }
-        assertTrue(vm.showPassesFeatureIntro)
-        assertTrue(AppState(app).also { store.put("recreated", it) }.showPassesFeatureIntro)
-        compose.setContent { MenetrendTheme("light") { MenetrendApp(vm, null) } }
-        compose.onNodeWithText("A Bérletek kiegészítő funkció lett").assertIsDisplayed()
-        screenshot("passes-intro-light")
-        compose.onNodeWithText("Bérletek bekapcsolása").performClick()
-        compose.onNodeWithText("A Bérletek kiegészítő funkció lett").assertDoesNotExist()
-        compose.onNodeWithText("Bérletek").assertIsDisplayed().performClick()
-        assertTrue(PassNotifications.featureEnabled(app))
-        assertEquals(saved, prefs.getString("passes", null))
-        compose.runOnIdle { vm.choosePassesEnabled(false) }
-        assertFalse(vm.showPassesFeatureIntro)
-        assertEquals(saved, prefs.getString("passes", null))
-        assertFalse(AppState(app).also { store.put("restored", it) }.showPassesFeatureIntro)
-    }
-
-    @Test fun dismissedIntroStaysDismissedAndKeepsPassesOff() {
-        val saved = seedSavedPass()
-        prefs.edit().putBoolean("passes_enabled", false).commit()
-        val vm = AppState(app).also { store.put("dismiss", it) }
-        compose.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.3f)) {
-                MenetrendTheme("dark") { MenetrendApp(vm, null) }
-            }
-        }
-        compose.onNodeWithText("Most nem").assertIsDisplayed()
-        screenshot("passes-intro-dark-large")
-        compose.onNodeWithText("Most nem").performClick()
-        compose.onNodeWithText("A Bérletek kiegészítő funkció lett").assertDoesNotExist()
-        assertFalse(vm.passesEnabled)
-        assertEquals(saved, prefs.getString("passes", null))
-        assertFalse(AppState(app).also { store.put("dismiss-restored", it) }.showPassesFeatureIntro)
-    }
-
-    @Test fun noIntroForEnabledFeatureOrPassesAddedLater() {
-        seedSavedPass()
-        prefs.edit().putBoolean("passes_enabled", true).commit()
-        assertFalse(AppState(app).also { store.put("enabled", it) }.showPassesFeatureIntro)
-        prefs.edit().remove("passes").remove("passes_enabled").remove("passes_feature_intro_pending").commit()
-        assertFalse(AppState(app).also { store.put("new-user", it) }.showPassesFeatureIntro)
-        seedSavedPass()
-        assertFalse(AppState(app).also { store.put("later", it) }.showPassesFeatureIntro)
+    @Test fun existingInstallationsKeepTheirTab() {
+        prefs.edit().remove("nav_pinned").putBoolean("saved_enabled", false).putBoolean("passes_enabled", true).commit()
+        assertEquals(NavPin.Passes, AppState(app).also { store.put("passes", it) }.navPinned)
+        prefs.edit().remove("nav_pinned").remove("saved_enabled").commit()
+        assertEquals(NavPin.Saved, AppState(app).also { store.put("saved", it) }.navPinned)
     }
 
     private fun screenshot(name: String) {

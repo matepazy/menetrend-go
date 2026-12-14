@@ -43,7 +43,7 @@ class NavigationMenuTest {
         compose.onNodeWithText("Kiegészítő funkciók").performClick()
         compose.onNodeWithText("Szerkesztés").assertDoesNotExist()
         compose.onNodeWithText("Leszállási jelzés (béta)").assertIsDisplayed()
-        compose.onNode(hasText("Beállítások") and isSelectable()).assertIsSelected()
+        compose.onNode(hasText("Több") and isSelectable()).assertIsSelected()
     }
 
     @Test fun draggingDoesNotOpenMenu() {

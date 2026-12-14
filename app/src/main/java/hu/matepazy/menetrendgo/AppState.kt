@@ -40,36 +40,15 @@ class AppState(app: Application) : AndroidViewModel(app) {
         PassNotifications.setEnabled(getApplication(), reminder, enabled)
         passReminders = PassNotifications.enabledReminders(getApplication())
     }
-    var passesEnabled by mutableStateOf(PassNotifications.featureEnabled(app)); private set
-    // Decide eligibility once, before this installation can add any new passes.
-    // Persist a pending notice so recreation cannot consume it before a user responds.
-    var showPassesFeatureIntro by mutableStateOf(
-        prefs.getBoolean("passes_feature_intro_pending", !passesEnabled && PassNotifications.saved(app).isNotEmpty())
-            .also { pending ->
-                if (!prefs.contains("passes_feature_intro_pending")) {
-                    prefs.edit().putBoolean("passes_feature_intro_pending", pending).apply()
-                }
-            }
-    ); private set
-    fun dismissPassesFeatureIntro() {
-        showPassesFeatureIntro = false
-        prefs.edit().putBoolean("passes_feature_intro_pending", false).apply()
-    }
-    fun choosePassesEnabled(enabled: Boolean) {
-        passesEnabled = enabled
-        if (enabled) dismissPassesFeatureIntro()
-        prefs.edit().putBoolean("passes_enabled", enabled).apply()
-        PassNotifications.saved(getApplication()).forEach { pass ->
-            if (enabled) PassNotifications.schedule(getApplication(), pass)
-            else PassNotifications.cancel(getApplication(), pass)
-        }
-    }
-    // Saved journeys are an extra that starts enabled; turning it off only hides the tab and save button.
-    var savedEnabled by mutableStateOf(prefs.getBoolean("saved_enabled", true)); private set
-    fun chooseSavedEnabled(enabled: Boolean) {
-        savedEnabled = enabled
-        prefs.edit().putBoolean("saved_enabled", enabled).apply()
-    }
+    /** The Több destination pinned to the navigation bar's third slot. Existing installations keep the tab they had:
+     * Mentett if its old switch was on, else Bérletek if that was on; new installations start with none. */
+    var navPinned by mutableStateOf(NavPin.entries.firstOrNull { it.name == prefs.getString("nav_pinned", null) } ?: when {
+        !existingInstallation -> NavPin.None
+        prefs.getBoolean("saved_enabled", true) -> NavPin.Saved
+        prefs.getBoolean("passes_enabled", false) -> NavPin.Passes
+        else -> NavPin.None
+    }.also { prefs.edit().putString("nav_pinned", it.name).apply() }); private set
+    fun chooseNavPinned(pin: NavPin) { navPinned = pin; prefs.edit().putString("nav_pinned", pin.name).apply() }
     // Rázás hibabejelentéshez: an extra that starts enabled; a shake asks before opening the error form.
     var shakeToReport by mutableStateOf(prefs.getBoolean("shake_to_report", true)); private set
     fun chooseShakeToReport(enabled: Boolean) { shakeToReport = enabled; prefs.edit().putBoolean("shake_to_report", enabled).apply() }
@@ -80,7 +59,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
     fun chooseNavLabels(enabled: Boolean) { navLabels = enabled; prefs.edit().putBoolean("nav_labels", enabled).apply() }
     /** A Settings sub-page to open next time Settings composes (a SettingsPage name), then cleared. */
     var settingsRequest by mutableStateOf<String?>(null)
-    val activeExtraFeatureCount get() = listOf(savedEnabled, journeyTrackingBetaEnabled, passesEnabled, shakeToReport).count { it }
+    val activeExtraFeatureCount get() = listOf(journeyTrackingBetaEnabled, shakeToReport).count { it }
     val extraFeaturesSummary get() = if (activeExtraFeatureCount == 0) "Nincs aktív kiegészítő funkció"
         else "$activeExtraFeatureCount funkció bekapcsolva"
     var developerSettingsUnlocked by mutableStateOf(prefs.getBoolean("developer_settings_unlocked", false)); private set

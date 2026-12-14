@@ -55,11 +55,13 @@ private enum class Replay(val title: String, val summary: String) {
     OfflineSchedules("Offline menetrendek", "A frissítés bemutatója"),
 }
 
-@Composable fun SettingsScreen(vm: AppState, onWrapped: (() -> Unit)? = null) {
-    var route by rememberSaveable { mutableStateOf(SettingsPage.Home.name) }
+/** Beállítások, or with [root] "About" the Az appról destination of Több; [onBack] leaves the root page. */
+@Composable fun SettingsScreen(vm: AppState, onWrapped: (() -> Unit)? = null, root: String = SettingsPage.Home.name, onBack: (() -> Unit)? = null) {
+    val rootPage = SettingsPage.valueOf(root)
+    var route by rememberSaveable { mutableStateOf(root) }
     // The navigation long-press menu can ask for a sub-page (Kiegészítő funkciók).
-    vm.settingsRequest?.let { request -> route = request; SideEffect { vm.settingsRequest = null } }
-    val page = SettingsPage.entries.firstOrNull { it.name == route } ?: SettingsPage.Home
+    if (rootPage == SettingsPage.Home) vm.settingsRequest?.let { request -> route = request; SideEffect { vm.settingsRequest = null } }
+    val page = SettingsPage.entries.firstOrNull { it.name == route } ?: rootPage
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     var notificationsEnabled by remember { mutableStateOf(PassNotifications.systemEnabled(context)) }
@@ -73,11 +75,11 @@ private enum class Replay(val title: String, val summary: String) {
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
     PredictiveBackPane(
-        enabled = page != SettingsPage.Home,
+        enabled = page != rootPage,
         onBack = { route = page.parent.name },
-        preview = { SettingsContent(vm, page.parent, notificationsEnabled, onWrapped) {} }
+        preview = { SettingsContent(vm, page.parent, notificationsEnabled, onWrapped, if (page.parent == rootPage) onBack else null) {} }
     ) {
-        SettingsContent(vm, page, notificationsEnabled, onWrapped) { route = it.name }
+        SettingsContent(vm, page, notificationsEnabled, onWrapped, if (page == rootPage) onBack else null) { route = it.name }
     }
 }
 
@@ -86,6 +88,7 @@ private enum class Replay(val title: String, val summary: String) {
     page: SettingsPage,
     notificationsEnabled: Boolean,
     onWrapped: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
     navigate: (SettingsPage) -> Unit
 ) {
     val context = LocalContext.current
@@ -123,21 +126,16 @@ private enum class Replay(val title: String, val summary: String) {
             contentPadding = screenContentPadding(),
             verticalArrangement = Arrangement.spacedBy(AppLayout.ItemGap)
         ) {
-            item { PageTitle(page.title, back = if (page == SettingsPage.Home) null else ({ navigate(page.parent) })) }
+            item { PageTitle(page.title, back = onBack ?: if (page == SettingsPage.Home || page == SettingsPage.About) null else ({ navigate(page.parent) })) }
             when (page) {
                 SettingsPage.Home -> {
                     item {
                         SettingsGroup {
                             SettingsRow("Megjelenés", themeLabel(vm.theme), onClick = { navigate(SettingsPage.Appearance) })
-                            SettingsRow("Értesítések", if (!notificationsEnabled) "Kikapcsolva az Androidban" else if (vm.passesEnabled) "${vm.passReminders.size} / ${PassReminder.entries.size} emlékeztető bekapcsolva" else if (OfflineExpiryNotifications.enabled) "Offline menetrendek lejárata bekapcsolva" else "Android értesítésbeállítások", onClick = { navigate(SettingsPage.Notifications) })
+                            SettingsRow("Értesítések", if (!notificationsEnabled) "Kikapcsolva az Androidban" else if (vm.passes.isNotEmpty()) "${vm.passReminders.size} / ${PassReminder.entries.size} emlékeztető bekapcsolva" else if (OfflineExpiryNotifications.enabled) "Offline menetrendek lejárata bekapcsolva" else "Android értesítésbeállítások", onClick = { navigate(SettingsPage.Notifications) })
                             SettingsRow(SettingsPage.Schedules.title, offlineSummary(), onClick = { navigate(SettingsPage.Schedules) })
                             SettingsRow("Kiegészítő funkciók", vm.extraFeaturesSummary, onClick = { navigate(SettingsPage.Extras) })
                             if (onWrapped != null) SettingsRow(WrappedTitle, "A MÁV-csoport éve számokban", onClick = onWrapped)
-                        }
-                    }
-                    item {
-                        SettingsGroup {
-                            SettingsRow(SettingsPage.About.title, "Verzió ${BuildConfig.VERSION_NAME}", onClick = { navigate(SettingsPage.About) })
                         }
                     }
                     if (vm.developerSettingsUnlocked) item {
@@ -145,33 +143,8 @@ private enum class Replay(val title: String, val summary: String) {
                             SettingsRow("Fejlesztői beállítások", onClick = { navigate(SettingsPage.Developer) })
                         }
                     }
-                    item {
-                        // Five taps on the app name unlock the developer settings.
-                        SettingsFooter(reportUrl = { ErrorReport.uri(context, vm).toString() }, onNameTap = if (vm.developerSettingsUnlocked) null else ({
-                            developerUnlockTaps++
-                            if (developerUnlockTaps >= 5) {
-                                vm.unlockDeveloperSettings()
-                                Toast.makeText(context, "Fejlesztői beállítások engedélyezve", Toast.LENGTH_SHORT).show()
-                            }
-                        }))
-                    }
                 }
                 SettingsPage.Extras -> {
-                    item {
-                        SettingsGroup {
-                            Row(
-                                Modifier.fillMaxWidth().toggleable(vm.savedEnabled, role = Role.Switch, onValueChange = vm::chooseSavedEnabled).padding(AppLayout.PanelPadding),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.ItemGap)
-                            ) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
-                                    Text("Mentett utazások", style = MaterialTheme.typography.titleMedium)
-                                    Text("Adott napi járatok mentése névvel és megjegyzéssel. Bekapcsolva megjelenik a Mentett menüpont, és az utazás részleteinél könyvjelzővel menthetsz. Kikapcsolva a mentett utazásaid megmaradnak.",
-                                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Switch(checked = vm.savedEnabled, onCheckedChange = null)
-                            }
-                        }
-                    }
                     item {
                         SettingsGroup {
                             Row(
@@ -184,21 +157,6 @@ private enum class Replay(val title: String, val summary: String) {
                                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Switch(checked = vm.journeyTrackingBetaEnabled, onCheckedChange = null)
-                            }
-                        }
-                    }
-                    item {
-                        SettingsGroup {
-                            Row(
-                                Modifier.fillMaxWidth().toggleable(vm.passesEnabled, role = Role.Switch, onValueChange = vm::choosePassesEnabled).padding(AppLayout.PanelPadding),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.ItemGap)
-                            ) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
-                                    Text("Bérletek", style = MaterialTheme.typography.titleMedium)
-                                    Text("Bérleteid érvényességének nyilvántartása és lejárati emlékeztetők. Bekapcsolva a Bérletek menüpont megjelenik a navigációban. Kikapcsolva a mentett bérleteid megmaradnak, az emlékeztetők szünetelnek.",
-                                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Switch(checked = vm.passesEnabled, onCheckedChange = null)
                             }
                         }
                     }
@@ -244,11 +202,12 @@ private enum class Replay(val title: String, val summary: String) {
                         }
                     }
                     item { SettingsNote("A Rendszer szerint beállítás az Android világos vagy sötét megjelenését követi. Az OLED sötét mód tiszta fekete hátteret használ.") }
+                    item { SettingsGroup { NavigationPinChoice(vm) } }
                     item { SettingsGroup { NavigationSwitches(vm, heading = true) } }
                     item { SettingsNote("A navigációs sávot hosszan nyomva is szerkesztheted.") }
                 }
                 SettingsPage.Notifications -> {
-                    if (vm.passesEnabled) item {
+                    item {
                         SettingsGroup {
                             Column(Modifier.padding(AppLayout.PanelPadding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("Bérlet-emlékeztetők", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -288,6 +247,16 @@ private enum class Replay(val title: String, val summary: String) {
                             LegalDoc.entries.forEach { doc -> SettingsRow(doc.title, doc.summary, onClick = { legalDoc = doc }) }
                             SettingsRow(SettingsPage.OpenSource.title, "${openSourceNotices.size} csomag", onClick = { navigate(SettingsPage.OpenSource) })
                         }
+                    }
+                    item {
+                        // Five taps on the app name unlock the developer settings.
+                        SettingsFooter(onNameTap = if (vm.developerSettingsUnlocked) null else ({
+                            developerUnlockTaps++
+                            if (developerUnlockTaps >= 5) {
+                                vm.unlockDeveloperSettings()
+                                Toast.makeText(context, "Fejlesztői beállítások engedélyezve", Toast.LENGTH_SHORT).show()
+                            }
+                        }))
                     }
                 }
                 SettingsPage.OpenSource -> {

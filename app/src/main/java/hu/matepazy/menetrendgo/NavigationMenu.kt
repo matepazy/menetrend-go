@@ -11,7 +11,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
@@ -19,6 +22,7 @@ import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -161,7 +165,31 @@ private class AbovePress(private val press: IntOffset, private val clearance: In
             GlassSurface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                 LiquidNavigationBar(preview, selected, largeFont, onSelect = { selected = it }, liquid = vm.navLiquid, labels = vm.navLabels)
             }
+            SettingsGroup { NavigationPinChoice(vm) }
             SettingsGroup { NavigationSwitches(vm) }
+        }
+    }
+}
+
+/** Kitűzött menüpont: which Több destination, if any, takes the bar's third slot. Shared with Megjelenés. */
+@Composable internal fun NavigationPinChoice(vm: AppState) {
+    Text("Kitűzött menüpont", Modifier.padding(start = AppLayout.PanelPadding, end = AppLayout.PanelPadding, top = AppLayout.PanelPadding),
+        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    Text("A Több előtt jelenik meg a sávon. A Több oldalon a gombostűvel is kitűzheted.",
+        Modifier.padding(horizontal = AppLayout.PanelPadding).padding(top = AppLayout.LabelGap),
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val pins = NavPin.entries
+    val pill = rememberLiquidSelection(pins.indexOf(vm.navPinned), vertical = true)
+    Column(Modifier.selectableGroup().padding(4.dp).padding(top = AppLayout.CompactGap)
+        .liquidSelectionHost(pill, MaterialTheme.colorScheme.primaryContainer.copy(alpha = .65f), 24.dp, tone = pillGlassTone())) {
+        pins.forEachIndexed { index, pin ->
+            Row(Modifier.fillMaxWidth().liquidOption(pill, index).clip(RoundedCornerShape(24.dp))
+                .selectable(vm.navPinned == pin, interactionSource = null, indication = null, role = Role.RadioButton, onClick = { vm.chooseNavPinned(pin) })
+                .padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(pin.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                RadioButton(selected = vm.navPinned == pin, onClick = null)
+            }
         }
     }
 }

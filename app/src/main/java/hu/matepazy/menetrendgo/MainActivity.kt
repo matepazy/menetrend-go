@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
                     offlineRequest = offlineRequest) }
             }
             if (ready) ShakeToReport(state)
-            if (ready && !state.showOfflineSchedulesIntro && !state.showDataSourceIntro && !state.showPassesFeatureIntro) {
+            if (ready && !state.showOfflineSchedulesIntro && !state.showDataSourceIntro) {
                 UpdateHost(state.updates)
             }
         } }
@@ -272,6 +272,8 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
     }
 }
 
+private val moreTabs = setOf(AppTab.Passes, AppTab.Settings, AppTab.Saved, AppTab.About)
+
 @Composable fun MenetrendApp(
     vm: AppState,
     initialTab: String?,
@@ -280,7 +282,7 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
     onDismissOfflineSchedulesIntro: (() -> Unit)? = null,
     offlineRequest: Int = 0,
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(if(initialTab == "passes" && vm.passesEnabled) 2 else 0) }
+    var tab by rememberSaveable { mutableIntStateOf(if(initialTab == "passes") AppTab.Passes else AppTab.Plan) }
     var page by rememberSaveable { mutableStateOf("search") }
     var wrappedOpen by rememberSaveable { mutableStateOf(false) }
     var selected by vm::selectedJourney
@@ -325,23 +327,20 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
             page == "trip" -> page = if(selected != null) "journey" else "search"
             page == "journey" -> { selected=null; page=journeyReturnPage }
             page == "results" -> page="search"
+            tab in moreTabs && tab != vm.navPinned.tab -> { tab=AppTab.More; page="search" }
             tab != 0 -> { tab=0; page="search" }
         }
     }
     val mapScreen=page=="routeMap" || page=="vehicleMap"
     var navInMotion by remember { mutableStateOf(false) }
-    LaunchedEffect(vm.passesEnabled) {
-        if (!vm.passesEnabled && tab == 2) { tab = 0; page = "search"; selected = null }
-    }
-    LaunchedEffect(vm.savedEnabled) {
-        if (!vm.savedEnabled && tab == 4) { tab = 0; page = "search"; selected = null }
-    }
-    // Keep stable destination IDs when the optional pass tab is hidden.
-    val destinations = listOf(0 to "Tervezés", 1 to "Térkép") + (if (vm.savedEnabled) listOf(4 to "Mentett") else emptyList()) +
-        (if (vm.passesEnabled) listOf(2 to "Bérletek") else emptyList()) + (3 to "Beállítások")
-    val icons = listOf(Icons.Outlined.Search,Icons.Outlined.Map,Icons.Outlined.CreditCard,Icons.Outlined.Settings,Icons.Outlined.BookmarkBorder)
+    // Stable destination ids (AppTab); the third slot holds the pinned Több destination, if any.
+    val destinations = listOf(AppTab.Plan to "Tervezés", AppTab.Map to "Térkép") +
+        listOfNotNull(vm.navPinned.tab?.let { it to vm.navPinned.label }) + (AppTab.More to "Több")
+    val icons = listOf(Icons.Outlined.Search,Icons.Outlined.Map,Icons.Outlined.CreditCard,Icons.Outlined.Settings,Icons.Outlined.BookmarkBorder,Icons.Outlined.Menu)
     val navItems=destinations.map { (index,label) -> label to icons[index] }
-    fun openExtras() { returning=false; vm.settingsRequest="Extras"; tab=3; page="search"; selected=null }
+    // A destination opened from Több keeps Több selected in the bar.
+    val navTab = if (destinations.any { it.first == tab }) tab else AppTab.More
+    fun openExtras() { returning=false; vm.settingsRequest="Extras"; tab=AppTab.Settings; page="search"; selected=null }
     // The offline timetable expiry notification opens Beállítások › Offline menetrendek.
     LaunchedEffect(offlineRequest) { if(offlineRequest>0) { returning=false; vm.settingsRequest="Schedules"; tab=3; page="search"; selected=null } }
     var offlineDrawer by rememberSaveable { mutableStateOf(false) }
@@ -361,7 +360,7 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
                 Spacer(Modifier.height(30.dp))
                 @OptIn(ExperimentalMaterial3Api::class)
                 CompositionLocalProvider(LocalRippleConfiguration provides null) {
-                    destinations.forEach { (index,label) -> NavigationRailItem(selected=tab==index,onClick={returning=false;tab=index;page="search";selected=null},
+                    destinations.forEach { (index,label) -> NavigationRailItem(selected=navTab==index,onClick={returning=false;tab=index;page="search";selected=null},
                         icon={if(vm.navLabels) Icon(icons[index],null) else HeavyIcon(icons[index],label,28.dp,LocalContentColor.current)},label=if(vm.navLabels) {{Text(label)}} else null) }
                 }
               }
@@ -384,7 +383,7 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
                         level=GlassLevel.Floating) {
                         NavigationLongPressHost(vm,navItems,::openExtras) {
                         LiquidNavigationBar(navItems,
-                            selected=destinations.indexOfFirst { it.first==tab },largeFont=largeFont,
+                            selected=destinations.indexOfFirst { it.first==navTab },largeFont=largeFont,
                             onSelect={ pos -> returning=false;tab=destinations[pos].first;page="search";selected=null },
                             onMotion={ navInMotion=it },liquid=vm.navLiquid,labels=vm.navLabels)
                         }
@@ -415,9 +414,12 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
                                 page=="trip" && tab==1 -> NearbyScreen(vm)
                                 page=="journey" && journeyReturnPage=="results" -> ResultsScreen(vm,resultsNavigation,{},refreshDepartures=false) {}
                                 page=="journey" && tab==4 -> SavedScreen(vm,{},onJourney={})
+                                tab in moreTabs && tab != vm.navPinned.tab -> MoreScreen(vm) {}
                                 else -> SearchScreen(vm, onTracking = {}, onWrapped = { wrappedOpen = true }) {}
                             }
     }
+    // Destinations opened from Több show a back arrow to it; pinned ones are top-level and have none.
+    val moreBack: (() -> Unit)? = if (tab != vm.navPinned.tab) ({ returning=true; tab=AppTab.More; page="search" }) else null
     CompositionLocalProvider(LocalNavigationInMotion provides { navInMotion }) {
     PredictiveBackPane(enabled=mapScreen && vm.mapVehicle==null,onBack=::back,
         preview={ NavigationFrame(mapScreen=false) { BackPreview() } }) {
@@ -436,11 +438,13 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
                                 onMap={ returning=false;vm.mapVehicle=null;page="routeMap" })
                             tab==0 -> SearchScreen(vm,onTracking={selected=it;tab=0;journeyReturnPage="search";page="journey"},
                                 onWrapped={wrappedOpen=true}) { returning=false;vm.search();page="results" }
-                            tab==4 && vm.savedEnabled -> SavedScreen(vm,onSearch={ returning=false;tab=0;vm.search();page="results" },onPlan={ returning=false;tab=0;page="search" }) {
+                            tab==AppTab.Saved -> SavedScreen(vm,onSearch={ returning=false;tab=0;vm.search();page="results" },onPlan={ returning=false;tab=0;page="search" },onBack=moreBack) {
                                 returning=false;selected=it;journeyReturnPage="search";page="journey" }
                             tab==1 -> NearbyScreen(vm)
-                            tab==2 && vm.passesEnabled -> PassesScreen(vm)
-                            else -> SettingsScreen(vm, onWrapped = { wrappedOpen = true })
+                            tab==AppTab.Passes -> PassesScreen(vm,onBack=moreBack)
+                            tab==AppTab.More -> MoreScreen(vm) { returning=false;tab=it;page="search";selected=null }
+                            tab==AppTab.About -> SettingsScreen(vm, root="About", onBack=moreBack)
+                            else -> SettingsScreen(vm, onWrapped = { wrappedOpen = true }, onBack=moreBack)
                         }
                         }
                         }
@@ -453,8 +457,6 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
         LaunchedEffect(vm) { vm.markOfflineSchedulesIntroPresented() }
     } else if (vm.showDataSourceIntro) {
         DataSourceIntroSheet(vm::dismissDataSourceIntro)
-    } else if (vm.showPassesFeatureIntro && !vm.passesEnabled) {
-        PassesFeatureIntroSheet(vm::dismissPassesFeatureIntro) { vm.choosePassesEnabled(true) }
     }
 
 }
@@ -478,22 +480,3 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun PassesFeatureIntroSheet(onDismiss: () -> Unit, onEnable: () -> Unit) {
-    AppBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().heightIn(max = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * .85f)) {
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
-                .padding(horizontal = AppLayout.SheetPadding), verticalArrangement = Arrangement.spacedBy(AppLayout.ItemGap)) {
-                PageTitle("A Bérletek kiegészítő funkció lett")
-                Text("A mentett bérleteid megmaradtak. A Bérletek mostantól a Beállítások → Kiegészítő funkciók alatt kapcsolható be.",
-                    style = MaterialTheme.typography.bodyLarge)
-                Text("Jelenleg ki van kapcsolva, ezért a menüpont nem látható, és a lejárati emlékeztetők szünetelnek. Bekapcsolás után újra eléred a bérleteidet, és az emlékeztetők a korábbi beállításaid szerint működnek.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Column(Modifier.fillMaxWidth().padding(AppLayout.SheetPadding), verticalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
-                MainButton("Bérletek bekapcsolása", Icons.Outlined.CreditCard, onClick = onEnable)
-                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Most nem") }
-            }
-        }
-    }
-}
