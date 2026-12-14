@@ -142,13 +142,10 @@ internal enum class OfflineCategory(val title: String) {
 }
 
 /**
- * Menetrendek: live refresh first, then the offline timetables as one status card, three category rows and their
- * settings. Per-feed lists live in the category sheets, so the page stays the same length however much is downloaded.
+ * Menetrendek (a Több destination): the offline timetables as one status card, three category rows and their settings.
+ * Per-feed lists live in the category sheets, so the page stays the same length however much is downloaded.
  */
-internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, context: Context, liveSettings: @Composable () -> Unit = {}, openSources: () -> Unit) {
-    item { SectionHeading("Élő adatok") }
-    item { liveSettings() }
-    item { SectionHeading("Offline menetrendek") }
+internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, context: Context, openSources: () -> Unit) {
     item { OfflineIntro() }
     item { AllSchedules(state) }
     item { Categories(state) }
@@ -213,11 +210,6 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
         Icon(Icons.Outlined.WarningAmber, null, Modifier.size(20.dp), tint = ink)
         Text(text, style = MaterialTheme.typography.bodyMedium, color = ink)
     }
-}
-
-@Composable private fun SectionHeading(text: String) {
-    Text(text, Modifier.padding(start = 4.dp, top = AppLayout.CompactGap).semantics { heading() },
-        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 }
 
 @Composable private fun Divider() = HorizontalDivider(Modifier.padding(horizontal = AppLayout.PanelPadding), color = MaterialTheme.colorScheme.outlineVariant)

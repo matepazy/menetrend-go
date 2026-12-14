@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Settings
@@ -27,7 +28,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** Stable tab ids of the app's destinations; Több holds the ones that are not in the navigation bar. */
-internal object AppTab { const val Plan = 0; const val Map = 1; const val Passes = 2; const val Settings = 3; const val Saved = 4; const val More = 5; const val About = 6 }
+internal object AppTab { const val Plan = 0; const val Map = 1; const val Passes = 2; const val Settings = 3; const val Saved = 4; const val More = 5; const val About = 6; const val Schedules = 7 }
 
 /** The Több destination the user pinned to the navigation bar's third slot, before Több. */
 enum class NavPin(val tab: Int?, val label: String) { None(null, "Nincs"), Passes(AppTab.Passes, "Bérletek"), Saved(AppTab.Saved, "Mentett") }
@@ -50,7 +51,7 @@ internal fun savedSummary(journeys: Int, routes: Int) = listOfNotNull(journeys.t
 
 /**
  * Több: everything outside planning and the map as a grid of cards. Bérletek and Mentett share the first row and can
- * be pinned to the navigation bar; Beállítások spans the second; Az appról and Hibabejelentés are compact inline cards.
+ * be pinned to the navigation bar; Beállítások and Menetrendek span the next two; Az appról and Hibabejelentés are compact inline cards.
  */
 @Composable fun MoreScreen(vm: AppState, open: (Int) -> Unit) {
     val context = LocalContext.current
@@ -76,7 +77,8 @@ internal fun savedSummary(journeys: Int, routes: Int) = listOfNotNull(journeys.t
                 }
             }
         }
-        item { MoreCard("Beállítások", Icons.Outlined.Settings, "Megjelenés, értesítések, menetrendek", Modifier.fillMaxWidth(), onClick = { open(AppTab.Settings) }) }
+        item { MoreCard("Beállítások", Icons.Outlined.Settings, "Megjelenés, értesítések, élő adatok", Modifier.fillMaxWidth(), onClick = { open(AppTab.Settings) }) }
+        item { MoreCard("Menetrendek", Icons.Outlined.DownloadForOffline, offlineSummary(), Modifier.fillMaxWidth(), onClick = { open(AppTab.Schedules) }) }
         item {
             val about: @Composable (Modifier) -> Unit = { MoreInlineCard("Az appról", Icons.Outlined.Info, it) { open(AppTab.About) } }
             val report: @Composable (Modifier) -> Unit = { MoreInlineCard("Hibabejelentés", Icons.Outlined.BugReport, it) {

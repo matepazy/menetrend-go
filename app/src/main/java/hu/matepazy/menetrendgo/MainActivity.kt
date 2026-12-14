@@ -272,7 +272,7 @@ private fun featherMask(top: Boolean, endY: Float=Float.POSITIVE_INFINITY)=
     }
 }
 
-private val moreTabs = setOf(AppTab.Passes, AppTab.Settings, AppTab.Saved, AppTab.About)
+private val moreTabs = setOf(AppTab.Passes, AppTab.Settings, AppTab.Saved, AppTab.About, AppTab.Schedules)
 
 @Composable fun MenetrendApp(
     vm: AppState,
@@ -341,13 +341,13 @@ private val moreTabs = setOf(AppTab.Passes, AppTab.Settings, AppTab.Saved, AppTa
     // A destination opened from Több keeps Több selected in the bar.
     val navTab = if (destinations.any { it.first == tab }) tab else AppTab.More
     fun openExtras() { returning=false; vm.settingsRequest="Extras"; tab=AppTab.Settings; page="search"; selected=null }
-    // The offline timetable expiry notification opens Beállítások › Offline menetrendek.
-    LaunchedEffect(offlineRequest) { if(offlineRequest>0) { returning=false; vm.settingsRequest="Schedules"; tab=3; page="search"; selected=null } }
+    // The offline timetable expiry notification opens Több › Menetrendek.
+    LaunchedEffect(offlineRequest) { if(offlineRequest>0) { returning=false; tab=AppTab.Schedules; page="search"; selected=null } }
     var offlineDrawer by rememberSaveable { mutableStateOf(false) }
     var offlineRoutes by rememberSaveable { mutableStateOf(false) }
     if(offlineDrawer) OfflineModeDrawer(onDismiss={offlineDrawer=false},
         openRoutes={offlineDrawer=false;offlineRoutes=true},
-        openDownloads={offlineDrawer=false;returning=false;vm.settingsRequest="Schedules";tab=3;page="search";selected=null})
+        openDownloads={offlineDrawer=false;returning=false;tab=AppTab.Schedules;page="search";selected=null})
     if(offlineRoutes) OfflineRoutesSheet(onDismiss={offlineRoutes=false})
     // Map Back previews need the destination's navigation and measured insets too.
     @Composable fun NavigationFrame(mapScreen: Boolean, content: @Composable () -> Unit) {
@@ -444,6 +444,7 @@ private val moreTabs = setOf(AppTab.Passes, AppTab.Settings, AppTab.Saved, AppTa
                             tab==AppTab.Passes -> PassesScreen(vm,onBack=moreBack)
                             tab==AppTab.More -> MoreScreen(vm) { returning=false;tab=it;page="search";selected=null }
                             tab==AppTab.About -> SettingsScreen(vm, root="About", onBack=moreBack)
+                            tab==AppTab.Schedules -> SettingsScreen(vm, root="Schedules", onBack=moreBack)
                             else -> SettingsScreen(vm, onWrapped = { wrappedOpen = true }, onBack=moreBack)
                         }
                         }

@@ -55,7 +55,7 @@ private enum class Replay(val title: String, val summary: String) {
     OfflineSchedules("Offline menetrendek", "A frissítés bemutatója"),
 }
 
-/** Beállítások, or with [root] "About" the Az appról destination of Több; [onBack] leaves the root page. */
+/** Beállítások, or with [root] "About" / "Schedules" the Az appról / Menetrendek destination of Több; [onBack] leaves the root page. */
 @Composable fun SettingsScreen(vm: AppState, onWrapped: (() -> Unit)? = null, root: String = SettingsPage.Home.name, onBack: (() -> Unit)? = null) {
     val rootPage = SettingsPage.valueOf(root)
     var route by rememberSaveable { mutableStateOf(root) }
@@ -133,11 +133,12 @@ private enum class Replay(val title: String, val summary: String) {
                         SettingsGroup {
                             SettingsRow("Megjelenés", themeLabel(vm.theme), onClick = { navigate(SettingsPage.Appearance) })
                             SettingsRow("Értesítések", if (!notificationsEnabled) "Kikapcsolva az Androidban" else if (vm.passes.isNotEmpty()) "${vm.passReminders.size} / ${PassReminder.entries.size} emlékeztető bekapcsolva" else if (OfflineExpiryNotifications.enabled) "Offline menetrendek lejárata bekapcsolva" else "Android értesítésbeállítások", onClick = { navigate(SettingsPage.Notifications) })
-                            SettingsRow(SettingsPage.Schedules.title, offlineSummary(), onClick = { navigate(SettingsPage.Schedules) })
                             SettingsRow("Kiegészítő funkciók", vm.extraFeaturesSummary, onClick = { navigate(SettingsPage.Extras) })
                             if (onWrapped != null) SettingsRow(WrappedTitle, "A MÁV-csoport éve számokban", onClick = onWrapped)
                         }
                     }
+                    item { SettingsSectionTitle("Élő adatok") }
+                    item { RapidRefreshSetting(vm.rapidRefresh, vm::chooseRapidRefresh) }
                     if (vm.developerSettingsUnlocked) item {
                         SettingsGroup {
                             SettingsRow("Fejlesztői beállítások", onClick = { navigate(SettingsPage.Developer) })
@@ -179,7 +180,7 @@ private enum class Replay(val title: String, val summary: String) {
                 SettingsPage.Updates -> {
                     item { Column(verticalArrangement = Arrangement.spacedBy(AppLayout.ItemGap)) { UpdateSettings(vm.updates) } }
                 }
-                SettingsPage.Schedules -> offlineScheduleItems(offlineCatalog, context, liveSettings = { RapidRefreshSetting(vm.rapidRefresh, vm::chooseRapidRefresh) }) {
+                SettingsPage.Schedules -> offlineScheduleItems(offlineCatalog, context) {
                     openInAppBrowser(context, OfflineFeedCatalog.SOURCES_PAGE, dark, toolbar)
                 }
                 SettingsPage.Appearance -> {
