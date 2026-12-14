@@ -349,6 +349,14 @@ private val moreTabs = setOf(AppTab.Passes, AppTab.Settings, AppTab.Saved, AppTa
         openRoutes={offlineDrawer=false;offlineRoutes=true},
         openDownloads={offlineDrawer=false;returning=false;tab=AppTab.Schedules;page="search";selected=null})
     if(offlineRoutes) OfflineRoutesSheet(onDismiss={offlineRoutes=false})
+    // status.matepazy.com: checked on resume and every 5 minutes while visible; never while offline.
+    val statusLifecycle=LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(statusLifecycle) {
+        statusLifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { while(true) { delay(ServiceStatus.dueIn()); ServiceStatus.refresh(); delay(ServiceStatus.INTERVAL_MILLIS) } }
+    }
+    val statusIssues=ServiceStatus.issues
+    var statusDrawer by rememberSaveable { mutableStateOf(false) }
+    if(statusDrawer && statusIssues.isNotEmpty() && !OfflineStatus.active) ServiceStatusDrawer(statusIssues,onDismiss={statusDrawer=false})
     // Map Back previews need the destination's navigation and measured insets too.
     @Composable fun NavigationFrame(mapScreen: Boolean, content: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -377,6 +385,14 @@ private val moreTabs = setOf(AppTab.Passes, AppTab.Settings, AppTab.Saved, AppTa
                         exit=shrinkVertically(tween(AppMotion.Dismiss))+fadeOut(tween(AppMotion.Dismiss))) {
                         Box(Modifier.fillMaxWidth().padding(horizontal=AppLayout.PageGutter).padding(top=6.dp,bottom=if(wide) 6.dp else 0.dp),contentAlignment=Alignment.Center) {
                             OfflineModeBar(onClick={offlineDrawer=true},modifier=Modifier.widthIn(max=560.dp))
+                        }
+                    }
+                    // Offline mód wins: while it shows, the status check does not run anyway.
+                    AnimatedVisibility(statusIssues.isNotEmpty() && !OfflineStatus.active,
+                        enter=expandVertically(tween(AppMotion.Reveal,easing=AppMotion.Arrival))+fadeIn(tween(AppMotion.Reveal)),
+                        exit=shrinkVertically(tween(AppMotion.Dismiss))+fadeOut(tween(AppMotion.Dismiss))) {
+                        Box(Modifier.fillMaxWidth().padding(horizontal=AppLayout.PageGutter).padding(top=6.dp,bottom=if(wide) 6.dp else 0.dp),contentAlignment=Alignment.Center) {
+                            ServiceStatusBar(statusIssues.ifEmpty{ServiceStatus.lastShown},onClick={statusDrawer=true},modifier=Modifier.widthIn(max=560.dp))
                         }
                     }
                     if(!wide) GlassSurface(Modifier.navigationBarsPadding().padding(horizontal=AppLayout.PageGutter,vertical=6.dp),shape=MaterialTheme.shapes.large,
