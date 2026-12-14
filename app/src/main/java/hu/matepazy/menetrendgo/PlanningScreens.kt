@@ -1306,7 +1306,6 @@ internal fun sameJourneyStop(first: Station, second: Station): Boolean =
                                 val mapVehicle=journeyVehicles[leg.tripId]
                                 lightCatalog.match(leg,mapVehicle)?.let {LightVehicleNote(it,Modifier.padding(top=AppLayout.LabelGap))}
                                 val tripVehicle=legTimes[index]?.vehicle
-                                if(PayAndGo.supports(leg,legRegistration(index,leg))) PayAndGoNote(Modifier.padding(top=AppLayout.LabelGap))
                                 val vehicle=tripVehicle?.takeIf {it.model.isNotBlank()}
                                     ?: mapVehicle?.takeIf {it.modelAndRegistration.isNotBlank()}?.let {JourneyVehicleDetails(it.model,it.registration)}
                                     ?: tripVehicle
