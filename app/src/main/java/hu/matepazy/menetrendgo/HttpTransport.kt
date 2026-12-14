@@ -20,6 +20,10 @@ fun interface HttpTransport {
         /** The device transport: refuses before connecting while Offline mód is on. */
         val Default = HttpTransport { request ->
             OfflineStatus.requireNetwork()
+            DevTools.transport(request) { device(request) }
+        }
+
+        private fun device(request: HttpRequest): HttpResponse {
             val connection = URI(request.url).toURL().openConnection() as HttpURLConnection
             try {
                 connection.connectTimeout = request.connectTimeoutMillis; connection.readTimeout = request.readTimeoutMillis
@@ -31,7 +35,7 @@ fun interface HttpTransport {
                     connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
                 }
                 val code = connection.responseCode
-                HttpResponse(code, if (code in 200..299) connection.inputStream.bufferedReader().use { it.readText() } else "")
+                return HttpResponse(code, if (code in 200..299) connection.inputStream.bufferedReader().use { it.readText() } else "")
             } finally { connection.disconnect() }
         }
     }

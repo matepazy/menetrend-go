@@ -42,10 +42,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 private enum class SettingsPage(val title: String) {
     Home("Beállítások"), Appearance("Megjelenés"), Notifications("Értesítések"),
     Schedules("Menetrendek"), Extras("Kiegészítő funkciók"), Developer("Fejlesztői beállítások"),
-    About("Az alkalmazásról"), Updates("Frissítések"), OpenSource("Nyílt forráskódú licencek");
+    About("Az alkalmazásról"), Updates("Frissítések"), OpenSource("Nyílt forráskódú licencek"),
+    DevSimulation("Szimuláció"), DevTests("Tesztek"), DevNetwork("Hálózati napló"), DevDiagnostics("Eszköz és állapot"), DevStorage("Tárhely és beállítások");
 
     val parent: SettingsPage get() = when (this) {
         Updates, OpenSource -> About
+        DevSimulation, DevTests, DevNetwork, DevDiagnostics, DevStorage -> Developer
         else -> Home
     }
 }
@@ -101,6 +103,8 @@ private enum class Replay(val title: String, val summary: String) {
     var errorLogOpen by rememberSaveable { mutableStateOf(false) }
     if (page == SettingsPage.Developer && errorLogOpen) ErrorLogSheet(onDismiss = { errorLogOpen = false })
     var replay by rememberSaveable { mutableStateOf<Replay?>(null) }
+    var netEntry by remember { mutableStateOf<NetLogEntry?>(null) }
+    if (page == SettingsPage.DevNetwork) netEntry?.let { NetLogSheet(it, onDismiss = { netEntry = null }) }
     if (page == SettingsPage.Developer) {
         if (replayMenu) ReplayDrawer(onDismiss = { replayMenu = false }) {
             replayMenu = false
@@ -268,44 +272,13 @@ private enum class Replay(val title: String, val summary: String) {
                         }
                     }
                 }
-                SettingsPage.Developer -> {
-                    item {
-                        SettingsGroup {
-                            Row(
-                                Modifier.fillMaxWidth().toggleable(vm.showRawGraphQl, role = Role.Switch, onValueChange = vm::chooseRawGraphQl).padding(AppLayout.PanelPadding),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("Nyers GraphQL adatok", style = MaterialTheme.typography.titleMedium)
-                                    Text("Az utazás részleteinél megjelenik a Nyers adatok menüpont.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Switch(checked = vm.showRawGraphQl, onCheckedChange = null)
-                            }
-                        }
-                    }
-                    item {
-                        SettingsGroup {
-                            Row(
-                                Modifier.fillMaxWidth().toggleable(vm.customMapEnabled, role = Role.Switch, onValueChange = vm::chooseCustomMapEnabled).padding(AppLayout.PanelPadding),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("Saját térkép URL", style = MaterialTheme.typography.titleMedium)
-                                    Text("Egyéni csempeforrás megadása a Térképtípus fiókban. Kikapcsolva az Alap térképre vált, ha saját forrást használsz.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Switch(checked = vm.customMapEnabled, onCheckedChange = null)
-                            }
-                        }
-                    }
-                    item {
-                        SettingsGroup {
-                            val count = ErrorLog.entries.size
-                            SettingsRow("Hibanapló", if (count == 0) "Nincs rögzített hiba" else "$count bejegyzés", onClick = { errorLogOpen = true })
-                            SettingsRow("Újrajátszás", onClick = { replayMenu = true })
-                        }
-                    }
-                    item { SettingsNote("OTP GraphQL · HTTPS. Az adatfeldolgozás és a gyorsítótár ezen az eszközön fut. Nincs külön MenetrendGO-kiszolgáló.") }
-                }
+                SettingsPage.Developer -> devHomeItems(vm, open = { name -> navigate(SettingsPage.valueOf(name)) },
+                    openErrorLog = { errorLogOpen = true }, openReplay = { replayMenu = true })
+                SettingsPage.DevSimulation -> devSimulationItems(vm)
+                SettingsPage.DevTests -> devTestItems()
+                SettingsPage.DevNetwork -> devNetworkItems { netEntry = it }
+                SettingsPage.DevDiagnostics -> devDiagnosticsItems(vm)
+                SettingsPage.DevStorage -> devStorageItems()
             }
         }
     }

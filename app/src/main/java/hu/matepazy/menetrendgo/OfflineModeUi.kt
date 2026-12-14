@@ -38,7 +38,7 @@ import java.time.LocalDate
 @Composable internal fun OfflineModeDrawer(onDismiss: () -> Unit, openRoutes: () -> Unit, openDownloads: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val installed = OfflineSchedules.installed
-    val today = LocalDate.now(Budapest)
+    val today = AppClock.today()
     AppBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxWidth().heightIn(max = LocalWindowInfo.current.containerDpSize.height * .9f)
             .padding(horizontal = AppLayout.SheetPadding).padding(bottom = AppLayout.SheetPadding)) {
@@ -131,7 +131,7 @@ import java.time.LocalDate
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun ForcedOfflineWarning(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     val installed = OfflineSchedules.installed
-    val today = LocalDate.now(Budapest)
+    val today = AppClock.today()
     AppBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxWidth().heightIn(max = LocalWindowInfo.current.containerDpSize.height * .9f)
             .padding(horizontal = AppLayout.SheetPadding).padding(bottom = AppLayout.SheetPadding)) {

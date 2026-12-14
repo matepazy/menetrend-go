@@ -157,7 +157,8 @@ import kotlinx.coroutines.withContext
     LaunchedEffect(locationMessage,vm.vehicleError) {
         (locationMessage ?: vm.vehicleError)?.let {snackbars.showSnackbar(it)}
     }
-    DisposableEffect(allowed,preciseAllowed,lifecycle) {
+    val fakeLocation=DevTools.settings.location
+    DisposableEffect(allowed,preciseAllowed,lifecycle,fakeLocation) {
         val listener=object:LocationListener {
             override fun onLocationChanged(location: Location) {center=location.latitude to location.longitude}
             override fun onProviderEnabled(provider: String) {}
@@ -166,7 +167,10 @@ import kotlinx.coroutines.withContext
             override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
         }
         fun start() {
-            if(routeOnly || !allowed) return
+            if(routeOnly) return
+            // Fejlesztői beállítások › Szimuláció: a fixed place instead of the device's position.
+            DevTools.fakeLocation()?.let {listener.onLocationChanged(it);return}
+            if(!allowed) return
             try {
                 val providers=manager.getProviders(true).filter {it!=LocationManager.PASSIVE_PROVIDER}
                 providers.mapNotNull {runCatching {manager.getLastKnownLocation(it)}.getOrNull()}

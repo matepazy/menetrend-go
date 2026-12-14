@@ -28,8 +28,8 @@ internal fun passDate(date: LocalDate): String = date.format(PassDateFormat)
     var county by rememberSaveable {mutableStateOf(pass?.county ?: "Fejér")}
     var city by rememberSaveable {mutableStateOf(pass?.localCity ?: "")}
     var countyOpen by remember {mutableStateOf(false)}
-    var startDay by rememberSaveable {mutableLongStateOf((pass?.starts ?: LocalDate.now(Budapest)).toEpochDay())}
-    var endDay by rememberSaveable {mutableLongStateOf((pass?.expires ?: LocalDate.now(Budapest).plusDays(29)).toEpochDay())}
+    var startDay by rememberSaveable {mutableLongStateOf((pass?.starts ?: AppClock.today()).toEpochDay())}
+    var endDay by rememberSaveable {mutableLongStateOf((pass?.expires ?: AppClock.today().plusDays(29)).toEpochDay())}
     var thirtyDays by rememberSaveable {mutableStateOf(pass?.thirtyDays ?: true)}
     var calendar by rememberSaveable {mutableStateOf<String?>(null)}
     val starts=LocalDate.ofEpochDay(startDay)

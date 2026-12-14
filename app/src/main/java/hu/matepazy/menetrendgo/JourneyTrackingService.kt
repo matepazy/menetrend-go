@@ -71,6 +71,13 @@ internal object JourneyTracking {
         context.stopService(Intent(context, JourneyTrackingService::class.java))
         NotificationManagerCompat.from(context).cancel(JourneyTrackingService.ALERT_ID)
     }
+    /** Fejlesztői beállítások: fires the running session's alighting warning now. Returns why it could not, or null. */
+    fun simulateAlert(context: Context): String? {
+        if (!enabled(context)) return "A Leszállási jelzés (béta) ki van kapcsolva a Kiegészítő funkciókban."
+        if (saved(context) == null) return "Nincs futó leszállási jelzés. Indíts egyet egy utazás részleteiből."
+        context.startService(Intent(context, JourneyTrackingService::class.java).setAction("devAlert"))
+        return null
+    }
     fun controlIntent(context: Context, action: String, session: TrackingSession) =
         Intent(context, JourneyTrackingService::class.java).setAction(action)
             .setData(Uri.parse("menetrendgo://tracking/${Uri.encode(session.controlToken)}/$action"))
@@ -121,6 +128,15 @@ class JourneyTrackingService : Service(), LocationListener {
             JourneyTracking.clear(this)
             NotificationManagerCompat.from(this).cancel(ALERT_ID)
             stopSelf(); return START_NOT_STICKY
+        }
+        if (intent?.action == "devAlert") {
+            // Fejlesztői beállítások: the alighting warning of the running session, as if its area had been reached.
+            if (session == null) { stopSelf(); return START_NOT_STICKY }
+            message = if (vibrateForAlighting()) "Készülj a leszállásra! (szimulált)" else "A telefon nem tudott rezegni. Készülj a leszállásra!"
+            session = session!!.copy(alerted = true)
+            notificationKey = null
+            publish()
+            return START_STICKY
         }
         val restored = if (intent?.action == "start" || session == null) JourneyTracking.saved(this) else session
         if (intent?.action in listOf("stop", "board") && intent?.getStringExtra("trackingToken") != restored?.controlToken) {

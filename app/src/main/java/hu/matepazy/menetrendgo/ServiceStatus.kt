@@ -44,9 +44,12 @@ internal object ServiceStatus {
     private const val Base = "https://status.matepazy.com/api/status-page"
     const val INTERVAL_MILLIS = 5 * 60_000L
     private const val TEXT_LIMIT = 280
-    var issues by mutableStateOf<List<StatusIssue>>(emptyList()); private set
+    private var fetched by mutableStateOf<List<StatusIssue>>(emptyList())
+    /** What the page reports now, or the developer simulation's sample when one is chosen. */
+    val issues: List<StatusIssue> get() = DevTools.settings.status?.let(DevSimulation::statusIssues) ?: fetched
     /** The last non-empty [issues], so the bar keeps its text while it animates away. */
-    var lastShown by mutableStateOf<List<StatusIssue>>(emptyList()); private set
+    private var lastFetched by mutableStateOf<List<StatusIssue>>(emptyList())
+    val lastShown: List<StatusIssue> get() = DevTools.settings.status?.let(DevSimulation::statusIssues) ?: lastFetched
     @Volatile private var lastCheck = 0L
 
     /** How long until the next check is due. */
@@ -55,7 +58,7 @@ internal object ServiceStatus {
     suspend fun refresh(transport: HttpTransport = HttpTransport.Default) {
         if (OfflineStatus.active) return
         lastCheck = System.currentTimeMillis()
-        issues = withContext(Dispatchers.IO) {
+        fetched = withContext(Dispatchers.IO) {
             runCatching {
                 val page = transport.execute(HttpRequest("$Base/default", readTimeoutMillis = 10_000))
                 if (!page.ok) return@runCatching emptyList()
@@ -63,7 +66,7 @@ internal object ServiceStatus {
                 parse(page.body, beats?.takeIf { it.ok }?.body)
             }.getOrDefault(emptyList())
         }
-        if (issues.isNotEmpty()) lastShown = issues
+        if (fetched.isNotEmpty()) lastFetched = fetched
     }
 
     /** Everything that applies now, most severe first. Each part is read on its own, so one broken part hides only itself. */

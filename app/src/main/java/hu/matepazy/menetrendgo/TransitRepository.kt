@@ -52,6 +52,9 @@ class TransitRepository(
         offline()?.let { net -> withContext(Dispatchers.Default) { block(net) } }
     } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
 
+    /** Fejlesztői beállítások: drops every cached answer, so the next request asks the provider. */
+    suspend fun clearCache() = cache.clear()
+
     // ---- Stops ----
     suspend fun stations(query: String): List<Station> = coroutineScope {
         val local = async { supplement { it.searchStops(query) }.orEmpty() }
@@ -68,7 +71,10 @@ class TransitRepository(
     // ---- Departures, journeys, trips ----
     /** The id's namespace picks the source: a MÁVPlusz stop asks MÁVPlusz (offline as fallback), an offline-only
      * stop goes straight to the timetables. [station] lets the offline lookup match by name when the id is unknown there. */
-    suspend fun stopDepartures(id: String, now: Long = clock(), station: Station? = null): List<StopDeparture> {
+    suspend fun stopDepartures(id: String, now: Long = clock(), station: Station? = null): List<StopDeparture> =
+        DevSimulation.departures(departures(id, now, station), DevTools.settings)
+
+    private suspend fun departures(id: String, now: Long, station: Station?): List<StopDeparture> {
         val offlineDepartures = { net: OfflineNetwork -> net.departures(station?.takeIf { it.id == id } ?: Station(id, "", 0.0, 0.0), now) }
         if (StationIds.source(id) == "gtfs") {
             val network = offline() ?: throw ProviderUnavailable("Ehhez a megállóhoz csak letöltött menetrend tartozik, de most nem érhető el.")

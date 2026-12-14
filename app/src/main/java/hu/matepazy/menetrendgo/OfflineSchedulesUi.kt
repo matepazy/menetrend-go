@@ -192,7 +192,7 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
 
 /** What these timetables are for, and one notice when any of them runs out soon. */
 @Composable private fun OfflineIntro() {
-    val expiring = OfflineSchedules.installed.count { offlineValidity(it.lastServiceDay, LocalDate.now(Budapest)).second }
+    val expiring = OfflineSchedules.installed.count { offlineValidity(it.lastServiceDay, AppClock.today()).second }
     Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
         Text("A telefonra letöltött menetrendekkel internet nélkül is tervezhetsz és láthatod az indulásokat. Csak a menetrend szerinti időket mutatják, késéseket nem.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -237,7 +237,7 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
                 }
                 missing.isEmpty() -> {
                     val last = installed.minOf { it.lastServiceDay }
-                    val (validity, warn) = offlineValidity(last, LocalDate.now(Budapest))
+                    val (validity, warn) = offlineValidity(last, AppClock.today())
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.CompactGap)) {
                         Icon(if (warn) Icons.Outlined.WarningAmber else Icons.Outlined.CheckCircle, null, Modifier.size(20.dp),
                             tint = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
@@ -335,7 +335,7 @@ internal fun LazyListScope.offlineScheduleItems(state: OfflineCatalogState, cont
 @Composable private fun FeedRow(title: String, subtitle: String, id: String, state: OfflineCatalogState, context: Context) {
     val task = OfflineSchedules.tasks[id]
     val installed = installedFeed(id)
-    val today = LocalDate.now(Budapest)
+    val today = AppClock.today()
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp).heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.LabelGap)) {
@@ -369,7 +369,7 @@ private fun categorySummary(feeds: List<OfflineFeed>): Pair<String, Boolean> {
     val available = feeds.count { it.id !in OfflineSchedules.noService }
     val busy = feeds.count { OfflineSchedules.tasks[it.id].busy }
     val failed = feeds.count { OfflineSchedules.tasks[it.id] is OfflineTask.Failed }
-    val expiring = installed.count { offlineValidity(it.lastServiceDay, LocalDate.now(Budapest)).second }
+    val expiring = installed.count { offlineValidity(it.lastServiceDay, AppClock.today()).second }
     return when {
         busy > 0 -> "Letöltés folyamatban · $busy menetrend" to false
         failed > 0 -> "$failed menetrend letöltése nem sikerült" to true

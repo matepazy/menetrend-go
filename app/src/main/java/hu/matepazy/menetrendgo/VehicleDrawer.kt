@@ -220,6 +220,8 @@ internal fun vehicleStopPlatform(platform: String, mode: String): String = when(
             LightVehicles.catalog.match(vehicle,java.time.Instant.ofEpochMilli(now))?.let {
                 LightVehicleNote(it,Modifier.padding(top=AppLayout.RelatedGap),details=true)
             }
+            DevDataPanel(vehicleDebugRows(vehicle,now/1000)+listOfNotNull(detail?.let {"Megállók" to "${stops.size} · következő: ${nextIndex+1}."}),
+                Modifier.padding(top=AppLayout.RelatedGap))
             }
             // The toggle row's 48dp target already carries whitespace above its label.
             val leadsWithToggle=detail!=null && !empty && nextIndex>0

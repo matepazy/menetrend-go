@@ -58,6 +58,9 @@ class UtasClient(private val http: HttpTransport = HttpTransport.Default) {
     companion object {
         private const val KEY = "ride-web"
         private const val APP_VERSION = "8126.344625.20261117"
+        /** One small tile around Budapest, for the developer endpoint check. */
+        internal const val PROBE_URL = "https://utas.hu/api/query/v1/ws/otp/api/where/vehicles-for-location.json" +
+            "?lat=47.49800&lon=19.04000&latSpan=0.05000&lonSpan=0.05000&key=$KEY&version=9&appVersion=$APP_VERSION&locale=hu"
     }
 }
 

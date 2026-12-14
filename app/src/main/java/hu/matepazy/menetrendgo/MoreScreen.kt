@@ -58,7 +58,7 @@ internal fun savedSummary(journeys: Int, routes: Int) = listOfNotNull(journeys.t
     val colors = MaterialTheme.colorScheme
     val dark = LocalAppDarkTheme.current
     var reportUnavailable by remember { mutableStateOf(false) }
-    val today = LocalDate.now(Budapest)
+    val today = AppClock.today()
     val largeFont = LocalDensity.current.fontScale > 1.15f
     LazyColumn(Modifier.fillMaxSize(), contentPadding = screenContentPadding(), verticalArrangement = Arrangement.spacedBy(AppLayout.RelatedGap)) {
         item { PageTitle("Több") }

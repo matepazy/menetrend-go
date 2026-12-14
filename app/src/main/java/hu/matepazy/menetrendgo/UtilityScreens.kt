@@ -45,10 +45,10 @@ internal val Counties=listOf("Baranya","Bács-Kiskun","Békés","Borsod-Abaúj-Z
     val context=LocalContext.current
     var notificationsEnabled by remember {mutableStateOf(PassNotifications.systemEnabled(context))}
     val lifecycleOwner=LocalLifecycleOwner.current
-    var today by remember {mutableStateOf(LocalDate.now(Budapest))}
+    var today by remember {mutableStateOf(AppClock.today())}
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while(true) { today=LocalDate.now(Budapest);delay(60_000) }
+            while(true) { today=AppClock.today();delay(60_000) }
         }
     }
     DisposableEffect(lifecycleOwner,context) {

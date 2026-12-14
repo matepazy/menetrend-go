@@ -3,8 +3,6 @@ package hu.matepazy.menetrendgo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URI
 import java.net.URLEncoder
 
 /** OpenStreetMap places are routed by coordinates; their ids only keep history and saved searches stable. */
@@ -100,16 +98,13 @@ internal class PlaceSearch(private val root: String = "https://photon.komoot.io"
         if (OfflineStatus.forced) return@withContext emptyList()
         // Within Hungary's bounding box; neighbouring countries are dropped again by country code.
         val url = "$root/api/?q=" + URLEncoder.encode(query.trim(), "UTF-8") + "&limit=10&bbox=$HuWest,$HuSouth,$HuEast,$HuNorth"
-        val connection = URI(url).toURL().openConnection() as HttpURLConnection
         val result = try {
-            connection.connectTimeout = 8000; connection.readTimeout = 10000
-            connection.setRequestProperty("Accept", "application/json")
-            connection.setRequestProperty("User-Agent", "MenetrendGO/${BuildConfig.VERSION_NAME} (Android)")
-            check(connection.responseCode == 200) { "A helyek most nem érhetők el." }
-            parsePlaces(JSONObject(connection.inputStream.bufferedReader().use { it.readText() }))
+            val response = HttpTransport.Default.execute(HttpRequest(url, mapOf("Accept" to "application/json"), connectTimeoutMillis = 8000, readTimeoutMillis = 10000))
+            check(response.code == 200) { "A helyek most nem érhetők el." }
+            parsePlaces(JSONObject(response.body))
         } catch (e: java.io.IOException) {
             throw IllegalStateException("A helyek nem tölthetők be. Ellenőrizd az internetkapcsolatot.", e)
-        } finally { connection.disconnect() }
+        }
         synchronized(cache) { cache[key] = result }
         result
     }

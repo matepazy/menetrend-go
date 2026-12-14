@@ -75,6 +75,14 @@ class UpdateController(private val context: Context, private val scope: Coroutin
         if (update != null) state = if (update.isVersionSwitch) UpdateState.Idle else update
     }
 
+    /** Fejlesztői beállítások: shows the update drawer for a made-up release. Its download stops with an explanation. */
+    fun simulate() {
+        if (busy) return
+        generation++
+        val update = UpdateState.UpdateAvailable("99.0.0", "**Szimulált frissítés.** A fejlesztői beállításokból nyitottad meg; letöltés nem indul.", "")
+        selected = update; state = update
+    }
+
     fun loadVersions() {
         if (versionsLoading) return
         versionsLoading = true; versionsError = null
@@ -88,6 +96,7 @@ class UpdateController(private val context: Context, private val scope: Coroutin
     fun download() {
         val update = selected ?: return
         if (busy) return
+        if (update.downloadUrl.isBlank()) { state = UpdateState.Error("Szimulált frissítés: nincs letölthető fájl."); return }
         generation++; state = UpdateState.Downloading(-1f)
         VersionUpdater.downloadApk(context, update.downloadUrl,
             onProgress = { progress -> scope.launch { state = UpdateState.Downloading(progress.coerceIn(0f, 1f)) } },

@@ -97,7 +97,7 @@ internal fun rememberWrappedBannerDismissal(): Pair<Boolean, () -> Unit> {
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("mav_wrapped", Context.MODE_PRIVATE) }
     var dismissed by rememberSaveable { mutableStateOf(preferences.getBoolean("hide_2026_banner", false)) }
-    val visible = !dismissed && wrappedBannerInSeason(LocalDate.now(Budapest))
+    val visible = !dismissed && wrappedBannerInSeason(AppClock.today())
     return visible to {
         preferences.edit { putBoolean("hide_2026_banner", true) }
         dismissed = true

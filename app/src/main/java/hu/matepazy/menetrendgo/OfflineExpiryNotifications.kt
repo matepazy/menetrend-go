@@ -73,7 +73,7 @@ object OfflineExpiryNotifications {
      * that is already showing in step (fewer timetables, or gone), so overnight refreshes never alert. */
     fun check(context: Context, announce: Boolean) {
         init(context); channel(context)
-        val items = OfflineExpiry.items(OfflineSchedules.installed, LocalDate.now(Budapest))
+        val items = OfflineExpiry.items(OfflineSchedules.installed, AppClock.today())
         val notified = notified(context)
         if (items.isEmpty()) { NotificationManagerCompat.from(context).cancel(ID); saveNotified(context, emptyMap()); return }
         if (!announce || !OfflineExpiry.due(items, notified)) {
@@ -84,6 +84,21 @@ object OfflineExpiryNotifications {
         if (!allowed(context)) return
         post(context, items, silent = false)
         saveNotified(context, items.associate { it.id to it.stage })
+    }
+
+    /** Fejlesztői beállítások: posts the notification now, from the real expiring timetables or a sample one, regardless
+     * of the switch and of what was already announced. Returns why nothing was shown, or null when it was. */
+    internal fun preview(context: Context): String? {
+        init(context); channel(context)
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled() ||
+            (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED))
+            return "Nincs értesítési engedély."
+        val today = AppClock.today()
+        val items = OfflineExpiry.items(OfflineSchedules.installed, today).ifEmpty {
+            listOf(OfflineExpiryItem("dev-sample", "Minta menetrend", today.plusDays(2), OfflineExpiryStage.Soon))
+        }
+        post(context, items, silent = false)
+        return null
     }
 
     @android.annotation.SuppressLint("MissingPermission")
@@ -101,7 +116,7 @@ object OfflineExpiryNotifications {
     /** The Frissítés action: queues every timetable in the notification, on Wi-Fi as usual. */
     internal suspend fun refresh(context: Context) {
         if (OfflineStatus.forced) { toast(context, "Offline módban nem lehet frissíteni."); return }
-        val ids = OfflineExpiry.items(OfflineSchedules.installed, LocalDate.now(Budapest)).map { it.id }.toSet()
+        val ids = OfflineExpiry.items(OfflineSchedules.installed, AppClock.today()).map { it.id }.toSet()
         val catalog = runCatching { OfflineSchedules.catalog().first }.getOrDefault(emptyList())
         OfflineSchedules.installedAsFeeds(catalog).filter { it.id in ids }.forEach { OfflineSchedules.enqueue(context, it) }
         NotificationManagerCompat.from(context).cancel(ID)

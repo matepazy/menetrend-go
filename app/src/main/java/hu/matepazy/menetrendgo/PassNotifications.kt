@@ -72,7 +72,21 @@ object PassNotifications {
         val reminder = PassReminder.entries.find { it.days == days } ?: return
         if (!enabled(context, reminder) || !systemEnabled(context)) return
         val pass = saved(context).find { it.id == id } ?: return
-        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        post(context, pass, days)
+    }
+
+    /** Fejlesztői beállítások: posts the [days] reminder now for the first saved pass (or a sample one), ignoring the
+     * reminder switches but not Android's permission. Returns why nothing was shown, or null when it was. */
+    internal fun preview(context: Context, days: Int): String? {
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return "Az értesítések ki vannak kapcsolva az Androidban."
+        val today = AppClock.today()
+        val pass = saved(context).firstOrNull() ?: Pass("dev-sample", null, today.minusDays(29L - days), today.plusDays(days.toLong()))
+        return if (post(context, pass, days)) null else "Nincs értesítési engedély."
+    }
+
+    private fun post(context: Context, pass: Pass, days: Int): Boolean {
+        val id = pass.id
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
         channel(context)
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).putExtra("tab", "passes"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val title = if (days == 0) "Lejárt a bérleted" else "$days nap múlva lejár a bérleted"
@@ -80,6 +94,7 @@ object PassNotifications {
             .setContentTitle(title).setContentText("${pass.name} · ${pass.expires}")
             .setContentIntent(open).setAutoCancel(true).build()
         NotificationManagerCompat.from(context).notify((id + days).hashCode(), notification)
+        return true
     }
 }
 class PassAlarmReceiver : BroadcastReceiver() {

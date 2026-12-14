@@ -92,6 +92,10 @@ import kotlinx.coroutines.delay
                 }
                 pinMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
+            if (DevTools.overlays) item {
+                DevDataPanel(listOf("Megálló" to station.id, "Indulások" to "${departures.size} · élő ${departures.count { it.time.realtime }} · offline ${departures.count { it.offline }} · törölt ${departures.count { it.cancelled }}",
+                    "Lekérve" to if (updated == 0L) "még nem" else "${(now - updated) / 1000} s-a"))
+            }
             if (loading) item { VehicleProgress(Modifier.fillMaxWidth()) }
             error?.let { message -> item {
                 Text(if (updated > 0) "Korábbi adatok · $message" else message, color = MaterialTheme.colorScheme.error)

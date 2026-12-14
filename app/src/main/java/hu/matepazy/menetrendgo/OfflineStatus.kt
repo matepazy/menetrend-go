@@ -13,7 +13,9 @@ import java.io.IOException
 /** Whether the app is in offline mode: Android reports no working internet, or MÁVPlusz stopped answering.
  * The provider flag clears on the next successful request, or as soon as the connection comes back. */
 object OfflineStatus {
-    var deviceOffline by mutableStateOf(false); private set
+    /** What Android reports; [deviceOffline] adds the developer simulation. */
+    private var systemOffline by mutableStateOf(false)
+    val deviceOffline get() = systemOffline || DevTools.settings.deviceOffline
     var providerDown by mutableStateOf(false); private set
     /** The user's own Offline mód: the app makes no network request at all while it is on. */
     var forced by mutableStateOf(false); private set
@@ -27,7 +29,7 @@ object OfflineStatus {
         registered = true
         forced = context.getSharedPreferences("offline_schedules", Context.MODE_PRIVATE).getBoolean("forced_offline", false)
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return
-        manager.getNetworkCapabilities(manager.activeNetwork).let { deviceOffline = !online(it); metered = metered(it) }
+        manager.getNetworkCapabilities(manager.activeNetwork).let { systemOffline = !online(it); metered = metered(it) }
         manager.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
             override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
                 metered = metered(capabilities); update(online(capabilities))
@@ -45,8 +47,8 @@ object OfflineStatus {
 
     private fun update(online: Boolean) {
         // A returning connection gives the provider a fresh chance instead of keeping an old failure.
-        if (online && deviceOffline) providerDown = false
-        deviceOffline = !online
+        if (online && systemOffline) providerDown = false
+        systemOffline = !online
     }
 
     fun chooseForced(context: Context, enabled: Boolean) {
@@ -62,7 +64,7 @@ object OfflineStatus {
 
     /** Every network client calls this first; it fails before any connection is opened. */
     fun requireNetwork() { if (forced) throw ForcedOffline() }
-    val interceptor = Interceptor { chain -> requireNetwork(); chain.proceed(chain.request()) }
+    val interceptor = Interceptor { chain -> requireNetwork(); DevTools.interceptor.intercept(chain) }
 
     fun providerFailed() { if (!providerDown) providerDown = true }
     fun providerReachable() { if (providerDown) providerDown = false }

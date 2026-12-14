@@ -35,6 +35,7 @@ Windows uses `.\gradlew.bat`; on Linux/macOS use `sh ./gradlew`.
 - **Stop boards and widget**: `StopDepartures`, `StopBoardDrawer`, and the home-screen widget (`StopBoardWidget`, `WidgetRefresh`, `WidgetRowLayout`) share departure-row rendering and the colour semantics in `DepartureTheme`. The widget countdown works from stored times without network calls.
 - **Passes**: `PassRules`, `PassDates`, `PassGeography`, `PassNotifications`; validity checks are informational, not entitlement proof.
 - **Fleet info**: `VehicleModels`/`VehicleModelDrawer` read the bundled catalog; photos load lazily from Wikimedia Commons through `FleetPhotoStore` (LRU cache of at most 12 images / 12 MiB, 2 MiB per download).
+- **Developer tools** (Fejlesztői beállítások, unlocked by five taps on the app name): `DevTools` holds memory-only simulations (`DevSettings`), the network log and overlays; `DevSimulation` and `NetLogFormat` are pure (tested in `DevSimulationTest`). Every request passes through `HttpTransport.Default` or `OfflineStatus.interceptor`, which call `DevTools.transport`/`DevTools.interceptor`; a new network path must too. `AppClock` is the shiftable "today/now" for passes, offline expiry and planning (live data and countdowns stay on real time). `DevChecks` runs the on-device tests; UI is `DevScreens.kt`.
 - **Self-update**: `VersionUpdater` and `UpdateController` poll the public GitHub Releases of `matepazy/menetrend-go`; the user triggers the download and install.
 
 ## Conventions and tests

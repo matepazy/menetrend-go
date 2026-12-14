@@ -33,6 +33,7 @@ import kotlin.coroutines.resume
 /** An explicit, one-shot fix. Leaving the picker cancels every outstanding request. */
 @SuppressLint("MissingPermission") // Both precise and approximate access are checked by the caller.
 internal suspend fun currentDepartureLocation(context: Context): Location? {
+    DevTools.fakeLocation()?.let { return it }
     val manager = context.getSystemService(LocationManager::class.java) ?: return null
     val providers = manager.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER }
     if (providers.isEmpty()) return null

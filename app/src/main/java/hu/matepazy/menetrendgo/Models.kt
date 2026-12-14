@@ -7,7 +7,7 @@ import java.time.format.DateTimeFormatter
 
 val Budapest: ZoneId = ZoneId.of("Europe/Budapest")
 fun timeLabel(millis: Long): String = Instant.ofEpochMilli(millis).atZone(Budapest).format(DateTimeFormatter.ofPattern("HH:mm"))
-fun dayLabel(millis: Long, today: LocalDate = LocalDate.now(Budapest)): String {
+fun dayLabel(millis: Long, today: LocalDate = AppClock.today()): String {
     val date=Instant.ofEpochMilli(millis).atZone(Budapest).toLocalDate()
     return when(date) {today->"";today.plusDays(1)->"Holnap";else->date.format(DateTimeFormatter.ofPattern("yyyy. MM. dd."))}
 }

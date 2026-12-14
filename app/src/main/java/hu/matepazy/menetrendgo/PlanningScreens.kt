@@ -228,7 +228,7 @@ private class RouteMarkBounds { var box by mutableStateOf<Rect?>(null); var a by
                     }
                 }
                 Spacer(Modifier.height(AppLayout.ItemGap))
-                val today=LocalDate.now(Budapest)
+                val today=AppClock.today()
                 val selectedDate=if(vm.useNow) today else vm.dateTime.toLocalDate()
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                     JourneyPickerControl("Dátum",when(selectedDate) {
@@ -731,7 +731,7 @@ internal class SwipeAction(val icon: ImageVector, val description: String, val c
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun JourneyDatePicker(vm: AppState, dismiss: () -> Unit) {
-    val initial=remember {if(vm.useNow) LocalDateTime.now(Budapest).withSecond(0).withNano(0) else vm.dateTime}
+    val initial=remember {if(vm.useNow) AppClock.dateTime().withSecond(0).withNano(0) else vm.dateTime}
     val dateState = rememberDatePickerState(initialSelectedDateMillis=initial.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
     AppBottomSheet(onDismissRequest=dismiss,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),
         shape=RoundedCornerShape(topStart=36.dp,topEnd=36.dp)) {
@@ -756,7 +756,7 @@ internal class SwipeAction(val icon: ImageVector, val description: String, val c
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun JourneyTimePicker(vm: AppState, dismiss: () -> Unit) {
-    val initial=remember {if(vm.useNow) LocalDateTime.now(Budapest).withSecond(0).withNano(0) else vm.dateTime}
+    val initial=remember {if(vm.useNow) AppClock.dateTime().withSecond(0).withNano(0) else vm.dateTime}
     val timeState = rememberTimePickerState(initial.hour,initial.minute,is24Hour=true)
     var arrive by rememberSaveable {mutableStateOf(vm.arriveBy)}
     AppBottomSheet(onDismissRequest=dismiss,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),

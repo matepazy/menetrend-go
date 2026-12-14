@@ -117,7 +117,7 @@ private fun towardsLabel(directions: List<OfflineNetwork.RouteDirection>, direct
     val boardingStops = current?.stops?.dropLast(1).orEmpty()
     var stopIndex by remember(route, direction) { mutableIntStateOf(0) }
     val stop = boardingStops.getOrNull(stopIndex)
-    val today = remember { LocalDate.now(Budapest) }
+    val today = remember { AppClock.today() }
     val lastDay = remember(route) { network.feeds[route.ref.feed].lastServiceDay ?: today }
     val days = remember(today, lastDay) { (0L..6L).map { today.plusDays(it) }.filter { !it.isAfter(lastDay) }.ifEmpty { listOf(today) } }
     var day by remember(route) { mutableStateOf(today) }

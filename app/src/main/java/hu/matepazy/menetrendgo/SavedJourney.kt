@@ -57,7 +57,7 @@ private val SavedDay = DateTimeFormatter.ofPattern("MMM d., EEEE", Locale.forLan
 private val SavedDayWithYear = DateTimeFormatter.ofPattern("yyyy. MMM d., EEEE", Locale.forLanguageTag("hu-HU"))
 
 /** "Ma", "Holnap", "Tegnap", otherwise a Hungarian weekday date; the year only appears outside the current one. */
-fun savedJourneyDay(millis: Long, today: LocalDate = LocalDate.now(Budapest)): String {
+fun savedJourneyDay(millis: Long, today: LocalDate = AppClock.today()): String {
     val date = Instant.ofEpochMilli(millis).atZone(Budapest).toLocalDate()
     return when (date) {
         today -> "Ma"

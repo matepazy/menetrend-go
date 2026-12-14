@@ -341,6 +341,7 @@ private val moreTabs = setOf(AppTab.Passes, AppTab.Settings, AppTab.Saved, AppTa
     // A destination opened from Több keeps Több selected in the bar.
     val navTab = if (destinations.any { it.first == tab }) tab else AppTab.More
     fun openExtras() { returning=false; vm.settingsRequest="Extras"; tab=AppTab.Settings; page="search"; selected=null }
+    fun openDeveloper() { returning=false; vm.settingsRequest=if(DevTools.settings.active) "DevSimulation" else "DevNetwork"; tab=AppTab.Settings; page="search"; selected=null }
     // The offline timetable expiry notification opens Több › Menetrendek.
     LaunchedEffect(offlineRequest) { if(offlineRequest>0) { returning=false; tab=AppTab.Schedules; page="search"; selected=null } }
     var offlineDrawer by rememberSaveable { mutableStateOf(false) }
@@ -393,6 +394,14 @@ private val moreTabs = setOf(AppTab.Passes, AppTab.Settings, AppTab.Saved, AppTa
                         exit=shrinkVertically(tween(AppMotion.Dismiss))+fadeOut(tween(AppMotion.Dismiss))) {
                         Box(Modifier.fillMaxWidth().padding(horizontal=AppLayout.PageGutter).padding(top=6.dp,bottom=if(wide) 6.dp else 0.dp),contentAlignment=Alignment.Center) {
                             ServiceStatusBar(statusIssues.ifEmpty{ServiceStatus.lastShown},onClick={statusDrawer=true},modifier=Modifier.widthIn(max=560.dp))
+                        }
+                    }
+                    // Fejlesztői beállítások: a running simulation is always announced; Hibakereső rétegek adds live request data.
+                    AnimatedVisibility(DevTools.settings.active || (DevTools.overlays && vm.developerSettingsUnlocked),
+                        enter=expandVertically(tween(AppMotion.Reveal,easing=AppMotion.Arrival))+fadeIn(tween(AppMotion.Reveal)),
+                        exit=shrinkVertically(tween(AppMotion.Dismiss))+fadeOut(tween(AppMotion.Dismiss))) {
+                        Box(Modifier.fillMaxWidth().padding(horizontal=AppLayout.PageGutter).padding(top=6.dp,bottom=if(wide) 6.dp else 0.dp),contentAlignment=Alignment.Center) {
+                            DevStatusBar(onClick=::openDeveloper,modifier=Modifier.widthIn(max=560.dp))
                         }
                     }
                     if(!wide) GlassSurface(Modifier.navigationBarsPadding().padding(horizontal=AppLayout.PageGutter,vertical=6.dp),shape=MaterialTheme.shapes.large,

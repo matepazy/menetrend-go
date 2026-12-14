@@ -20,7 +20,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
         val info = app.packageManager.getPackageInfo(app.packageName, 0)
         info.lastUpdateTime > info.firstInstallTime
     }.getOrDefault(false)
-    init { initializeDataSourcePreferences(prefs, existingInstallation) }
+    init { initializeDataSourcePreferences(prefs, existingInstallation); DevTools.init(app) }
     val updates = UpdateController(app, viewModelScope)
     private val transit=TransitRepository.shared
     var passGeography by mutableStateOf<PassGeography?>(null); private set
@@ -127,7 +127,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
     var showSavedSearches by mutableStateOf(prefs.getBoolean("show_saved_searches", false)); private set
     var from by mutableStateOf<Station?>(null)
     var to by mutableStateOf<Station?>(null)
-    var dateTime by mutableStateOf(LocalDateTime.now(Budapest).withSecond(0).withNano(0))
+    var dateTime by mutableStateOf(AppClock.dateTime().withSecond(0).withNano(0))
     var useNow by mutableStateOf(true)
     var arriveBy by mutableStateOf(false)
     var searchFilters by mutableStateOf(SearchFilter.entries.filter { prefs.getBoolean("search_filter_${it.name}", false) }.toSet()); private set
@@ -297,7 +297,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
     }
     fun useSavedSearch(saved: SavedSearch) {
         from = saved.from; to = saved.to; useNow = true; arriveBy = false
-        dateTime = LocalDateTime.now(Budapest).withSecond(0).withNano(0)
+        dateTime = AppClock.dateTime().withSecond(0).withNano(0)
     }
     fun addPass(pass: Pass) {
         passes = passes.filterNot { it.id == pass.id } + pass
@@ -326,7 +326,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
         if (more && searching) return
         val requestedCriteria = if (more) activeSearch else {
             val f = from ?: return; val t = to ?: return
-            Search(f, t, if (useNow) LocalDateTime.now(Budapest) else dateTime, arriveBy).also {
+            Search(f, t, if (useNow) AppClock.dateTime() else dateTime, arriveBy).also {
                 activeSearch = it
                 // Current-location searches do not belong in reusable stop history.
                 if(f.id.isNotBlank() && t.id.isNotBlank()) {
@@ -486,7 +486,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
 }
 
 internal fun mapTimetableDay(vehicle: Vehicle, serviceDay: String?) =
-    serviceDay ?: (vehicle.utasTrip?.serviceDate ?: LocalDate.now(Budapest)).toString()
+    serviceDay ?: (vehicle.utasTrip?.serviceDate ?: AppClock.today()).toString()
 
 internal suspend fun <T> loadVehicleTimetable(
     primary: (suspend () -> T)?,
