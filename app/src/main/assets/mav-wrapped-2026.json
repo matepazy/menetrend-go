@@ -508,7 +508,7 @@
     ]
   },
   "archive": {
-    "through": "2026-12-10",
+    "through": "2026-12-14",
     "months": [
       {
         "month": 11,
@@ -520,20 +520,20 @@
       },
       {
         "month": 12,
-        "days": 10,
-        "trains": 33963,
-        "stops": 447463,
-        "late5Rate": 29.62,
-        "late15Rate": 6.17
+        "days": 14,
+        "trains": 47135,
+        "stops": 617049,
+        "late5Rate": 28.32,
+        "late15Rate": 5.78
       }
     ],
     "decemberEstimate": {
-      "estimatedDays": 21,
-      "stops": 1334646,
-      "late5Rate": 30.79,
-      "late15Rate": 6.64,
-      "late15Stops": 88588,
-      "estimatedLate15Stops": 60995
+      "estimatedDays": 17,
+      "stops": 1338973,
+      "late5Rate": 30.14,
+      "late15Rate": 6.4,
+      "late15Stops": 85648,
+      "estimatedLate15Stops": 49992
     }
   },
   "fareForecast": [
